@@ -1,5 +1,6 @@
 import { ChannelType, PermissionFlagsBits, SlashCommandBuilder } from "discord.js";
 import { statsCommands } from "./stats";
+import { lfgCommands } from "./lfg";
 import { crewCommands } from "./crews";
 
 const moderate = PermissionFlagsBits.ModerateMembers;
@@ -7,6 +8,7 @@ const manageGuild = PermissionFlagsBits.ManageGuild;
 
 export const commands = [
   ...statsCommands,
+  ...lfgCommands,
   ...crewCommands,
   new SlashCommandBuilder()
     .setName("setup").setDescription("Configure Better Battle moderation and ticket settings")

@@ -52,8 +52,8 @@ export const statsCommands = [
   new SlashCommandBuilder().setName("leaderboards").setDescription("Where you stand on every Build Battle leaderboard")
     .addStringOption(playerOption()),
   new SlashCommandBuilder().setName("top").setDescription("The top players on any Build Battle leaderboard")
-    .addStringOption((o) => o.setName("board").setDescription("Which leaderboard").setRequired(true)
-      .addChoices(...BOARDS.map((b) => ({ name: b.name, value: b.id })))),
+    // Autocomplete, not fixed choices: Discord allows at most 25 choices and there are more boards than that.
+    .addStringOption((o) => o.setName("board").setDescription("Which leaderboard").setRequired(true).setAutocomplete(true)),
   new SlashCommandBuilder().setName("compare").setDescription("Compare Build Battle players side by side")
     .addStringOption((o) => o.setName("player1").setDescription("First player").setRequired(true).setMaxLength(16).setAutocomplete(true))
     .addStringOption((o) => o.setName("player2").setDescription("Second player (you if left empty)").setMaxLength(16).setAutocomplete(true))
@@ -175,7 +175,9 @@ async function topMessage(boardId: string, page: number) {
 }
 
 async function top(interaction: ChatInputCommandInteraction) {
-  return interaction.reply(await topMessage(interaction.options.getString("board", true), 1));
+  const id = interaction.options.getString("board", true);
+  if (!boardById(id)) return interaction.reply({ content: "Pick a leaderboard from the list.", ephemeral: true });
+  return interaction.reply(await topMessage(id, 1));
 }
 
 // ---------------------------------------------------------------- /compare
@@ -375,6 +377,11 @@ export async function handleAutocomplete(interaction: AutocompleteInteraction) {
   try {
     const focused = interaction.options.getFocused(true);
     const q = String(focused.value).trim();
+    if (focused.name === "board") {
+      const words = q.toLowerCase();
+      const hits = BOARDS.filter((b) => !words || `${b.name} ${b.short} ${b.id}`.toLowerCase().includes(words));
+      return await interaction.respond(hits.slice(0, 25).map((b) => ({ name: b.name.slice(0, 100), value: b.id })));
+    }
     if (focused.name === "build") {
       const r = await pool.query(
         "SELECT id, name FROM spb_builds WHERE name ILIKE $1 ORDER BY name LIMIT 20", [`%${q.replace(/[%_\\]/g, "\\$&")}%`]);

@@ -13,6 +13,7 @@ import { worldRecords } from "../services/speedBuilders";
 import { updateProgressBoards, updateModeWinRates } from "../services/boards";
 import { recordBroken, type RecordBroken } from "../lib/events";
 import { rankSummary, playerSummary } from "../services/modInfo";
+import { readyHeads } from "../services/customHeads";
 import { afterCrewSync, modCrewTag } from "../services/crews";
 
 const Mode = z.enum(["solo", "teams", "pro", "gtb", "speed_builders"]);
@@ -141,10 +142,11 @@ export function modRoutes(app: Router) {
 
   // ---- Bootstrap: catalog, weekly challenges with progress, confirmed achievements, Speed Builders records ----
   app.get("/mod/bootstrap", [requireModToken], async (req) => {
-    const [mine, weekly, records, crew] = await Promise.all([
+    const [mine, weekly, records, heads, crew] = await Promise.all([
       pool.query("SELECT achievement_id FROM user_achievements WHERE user_id = $1", [req.user.id]),
       weeklyProgress(pool, req.user.id),
       worldRecords(),
+      readyHeads(req.user.id),
       modCrewTag(req.user.id).catch(() => null),
     ]);
     return {
@@ -154,6 +156,8 @@ export function modRoutes(app: Router) {
       weekEndsAt: weekly.weekEndsAt,
       // Times only: the mod shows them next to its timer. No placements, so nothing can guide a build.
       worldRecords: records.map((r) => ({ build: r.build, name: r.name, holder: r.holder, timeMs: r.timeMs })),
+      // Custom heads painted on the website and ready to use: the "My heads" section of the Head Database.
+      customHeads: heads,
       // The player's crew tag for the B menu, or null.
       crew,
     };

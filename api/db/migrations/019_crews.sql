@@ -1,7 +1,7 @@
 -- Crews: a named team of up to 20 players (CREW_MAX_MEMBERS) with a short tag like [ASP].
 -- Free for everyone; one crew per player. Owner and officers invite and kick; the owner can hand over.
 -- Later work can point LFG lobbies and per-team Discord voice channels at crews.id.
--- Safe to re-run (every boot runs migrations from 003 on). Renumber at merge if another 014 lands first.
+-- Safe to re-run (every boot runs migrations from 003 on). Numbered 019: 017 and 018 are kept for GTB cheater spotting and 3D replays.
 
 CREATE TABLE IF NOT EXISTS crews (
   id          BIGSERIAL PRIMARY KEY,
