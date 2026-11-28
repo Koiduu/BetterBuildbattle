@@ -22,6 +22,8 @@ public final class GameStateMachine {
     public interface Listener {
         void onStateChanged(State state);
         void onMatchFinished(MatchRecord m);
+        /** Voting reached the player's own plot (their camera is now on their build). */
+        default void onOwnPlotShown() {}
     }
 
     private final ChatParser parser;
@@ -70,6 +72,12 @@ public final class GameStateMachine {
 
     /** The theme of the game being played, or null if it isn't known yet. */
     public String theme() { return current == null ? null : current.theme; }
+
+    /** The nonce the running game will be saved under, or null between games. */
+    public String matchNonce() { return current == null ? null : current.nonce; }
+
+    /** The player's own plot once found this game, or null. */
+    public PlotTracker plot() { return plot; }
 
     private boolean nicked;
     private String nick;
@@ -242,7 +250,9 @@ public final class GameStateMachine {
                     startGtbRound(e.text);
                     voteRound++;
                     // Your own plot can't be voted on; don't let a vote land on it
-                    roundBuilder = namesInclude(e.text) ? null : e.text;
+                    boolean own = namesInclude(e.text);
+                    roundBuilder = own ? null : e.text;
+                    if (own && !"gtb".equals(mode)) listener.onOwnPlotShown();
                 }
                 break;
             case BUILDERS:
@@ -250,7 +260,9 @@ public final class GameStateMachine {
                 if (state == State.BUILDING) setState(State.VOTING);
                 if (state == State.VOTING) {
                     voteRound++;
-                    roundBuilder = namesInclude(e.text + ", " + e.text2) ? null : e.text;
+                    boolean own = namesInclude(e.text + ", " + e.text2);
+                    roundBuilder = own ? null : e.text;
+                    if (own) listener.onOwnPlotShown();
                 }
                 break;
             case VOTE:

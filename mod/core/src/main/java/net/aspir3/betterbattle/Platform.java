@@ -21,4 +21,13 @@ public interface Platform {
     /** Save a picture of the game screen to this file (a round screenshot). Called on the main thread; Forge does nothing. */
     default void screenshot(java.io.File file) {
     }
+
+    /**
+     * The block state at a position in the world the player is in, as a modern id with its properties
+     * ("minecraft:oak_stairs[facing=east,half=bottom]"), or null if that chunk isn't loaded. Main thread only.
+     * Used to save the player's own plot after building ends.
+     */
+    default String blockAt(int x, int y, int z) {
+        return null;
+    }
 }

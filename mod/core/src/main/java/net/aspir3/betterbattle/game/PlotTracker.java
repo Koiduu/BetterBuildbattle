@@ -95,6 +95,13 @@ public final class PlotTracker {
             && z >= minZ - BACKDROP_REACH && z <= maxZ + BACKDROP_REACH;
     }
 
+    public int minX() { return minX; }
+    public int minZ() { return minZ; }
+    public int maxX() { return maxX; }
+    public int maxZ() { return maxZ; }
+    /** The top floor layer. */
+    public int floorY() { return floorY; }
+
     public String floor() { return floor; }
     public int floorChanges() { return floorChanges; }
     public int backdropChanges() { return backdropChanges; }

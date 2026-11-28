@@ -41,6 +41,46 @@ public final class LegacyIds {
         return "minecraft:" + convert(b, meta);
     }
 
+    /**
+     * A whole 1.8.9 block state as a modern one, for saved builds: the modern id plus the properties that mean
+     * the same thing in both versions ("minecraft:oak_stairs[facing=east,half=bottom,shape=straight]").
+     * props are 1.8.9's own property names and values; anything without a clear modern meaning is left out.
+     */
+    public static String modernState(String id, int meta, java.util.Map<String, String> props) {
+        String name = modern(id, meta);
+        String raw = id.startsWith("minecraft:") ? id.substring(10) : id;
+        java.util.TreeMap<String, String> out = new java.util.TreeMap<String, String>();
+        String facing = props.get("facing");
+        if ((name.equals("minecraft:torch") || name.equals("minecraft:redstone_torch")) && facing != null && !facing.equals("up")) {
+            name = name.replace("torch", "wall_torch");
+        } else if (name.equals("minecraft:torch") || name.equals("minecraft:redstone_torch")) {
+            facing = null;   // standing torches have no facing now
+        }
+        if (facing != null) out.put("facing", facing);
+        String half = props.get("half");
+        if (name.endsWith("_slab")) {
+            if (raw.startsWith("double_")) out.put("type", "double");
+            else if (half != null) out.put("type", half);
+        } else if (half != null) {
+            out.put("half", half);
+        }
+        String axis = props.get("axis");
+        if ("x".equals(axis) || "y".equals(axis) || "z".equals(axis)) out.put("axis", axis);
+        for (String k : new String[] {"shape", "open", "hinge", "layers"}) {
+            String v = props.get(k);
+            if (v != null) out.put(k, v);
+        }
+        if (out.isEmpty()) return name;
+        StringBuilder sb = new StringBuilder(name).append('[');
+        boolean first = true;
+        for (java.util.Map.Entry<String, String> e : out.entrySet()) {
+            if (!first) sb.append(',');
+            sb.append(e.getKey()).append('=').append(e.getValue());
+            first = false;
+        }
+        return sb.append(']').toString();
+    }
+
     private static String convert(String b, int meta) {
         int color = meta & 15;
         if (b.equals("wool")) return COLORS[color] + "_wool";

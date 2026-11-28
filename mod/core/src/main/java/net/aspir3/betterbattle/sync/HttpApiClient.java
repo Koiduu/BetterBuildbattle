@@ -118,6 +118,23 @@ public final class HttpApiClient implements ApiClient {
         return gson.fromJson(request("GET", "/mod/compare?name=" + java.net.URLEncoder.encode(name, "UTF-8"), null), Compare.class);
     }
 
+    public String uploadReplay(net.aspir3.betterbattle.replay.ReplayStore.Pending r) throws Exception {
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("matchNonce", r.matchNonce);
+        body.put("modVersion", modVersion);
+        body.put("mcVersion", mcVersion);
+        body.put("mode", r.mode);
+        body.put("theme", r.theme);
+        body.put("sizeX", r.sizeX);
+        body.put("sizeY", r.sizeY);
+        body.put("sizeZ", r.sizeZ);
+        body.put("blockCount", r.blockCount);
+        body.put("blocks", r.blocks);
+        Map<?, ?> res = gson.fromJson(post("/mod/replays", gson.toJson(body)), Map.class);
+        Object id = res == null ? null : res.get("id");
+        return id == null ? null : String.valueOf(id);
+    }
+
     public Bootstrap bootstrap() throws Exception {
         return gson.fromJson(request("GET", "/mod/bootstrap", null), Bootstrap.class);
     }

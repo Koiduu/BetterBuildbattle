@@ -467,6 +467,15 @@ public final class BetterBattleFabric implements ClientModInitializer, Platform 
     }
 
     @Override
+    public String blockAt(int x, int y, int z) {
+        Level level = Minecraft.getInstance().level;
+        if (level == null) return null;
+        BlockPos pos = new BlockPos(x, y, z);
+        if (!level.isLoaded(pos)) return null;
+        return net.minecraft.commands.arguments.blocks.BlockStateParser.serialize(level.getBlockState(pos));
+    }
+
+    @Override
     public void chat(String message) {
         Compat.chatListener(Minecraft.getInstance()).handleSystemMessage(Component.literal(message), false);
     }

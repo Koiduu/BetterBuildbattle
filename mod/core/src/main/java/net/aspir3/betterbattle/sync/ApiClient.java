@@ -72,6 +72,14 @@ public interface ApiClient {
         throw new UnsupportedOperationException("compare");
     }
 
+    /**
+     * Uploads one saved build (the player's own plot) for the website's 3D view. Returns the replay's id.
+     * Throws "HTTP 404 ... match_not_found" while its game hasn't synced yet.
+     */
+    default String uploadReplay(net.aspir3.betterbattle.replay.ReplayStore.Pending replay) throws Exception {
+        throw new UnsupportedOperationException("replays");
+    }
+
     /** World records, weekly challenges and the like. Fetched now and then, not every sync. */
     Bootstrap bootstrap() throws Exception;
 

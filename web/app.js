@@ -8,6 +8,7 @@ import {
 } from "./plans.js";
 import { profileSkeleton, leaderboardSkeleton, reveal, tally, watchReveals } from "./skeleton.js";
 import { updateLaunchBar } from "./launch.js";
+import { buildPage, themesPage, themePage, profileBuildsSection, loadProfileBuilds, accountBuildsSections, setUpAccountBuilds } from "./builds.js";
 
 const API = "/bb/v1";
 const app = document.getElementById("app");
@@ -107,6 +108,9 @@ const routes = [
   { path: /^\/cookies\/?$/, page: cookiesPage },
   { path: /^\/support\/?$/, page: supportPage },
   { path: /^\/challenges\/submit\/?$/, page: submitChallengePage },
+  { path: /^\/b\/([A-Za-z0-9_-]{12})\/?$/, page: buildPage },
+  { path: /^\/themes\/?$/, page: themesPage, nav: "themes" },
+  { path: /^\/themes\/([^/]{1,240})\/?$/, page: themePage, nav: "themes" },
 ];
 
 function go(url) {
@@ -185,6 +189,12 @@ function privacyPage() {
       <p>Each sync sends your finished games: time, mode, theme, placement, player count, score, grade, duration, blocks placed and broken, palette, and your votes with the builder name. Votes are visible only to Better Battle admins and are used to check results. Syncs also send local achievement claims, mod and Minecraft version, and the names and UUIDs of players seen in your lobbies.</p>
       <p>For Speed Builders, each round adds the build's name, your time if you got a Perfect Build, accuracy, precision, and blocks placed and broken. Games also carry the names of any one-off challenges they met (used for weekly challenges), and Guess the Build games carry your number of correct guesses. You can stop saving votes, and turn off the timer, recap and other extras, in the mod's Settings screen.</p>
       <p>The mod also saves this information on your PC in a SQLite file. A <code>/bb debug</code> log stays on your PC unless you share it.</p></section>
+    <section><h2>3D build replays</h2>
+      <p>After each Solo, Teams or Pro round, once building time is over, the mod saves the blocks of your own plot and nothing else: which block is where, relative to the plot's corner, with the theme and mode. It never saves anyone else's plot, and it can't help you build, because it only reads your plot after the round. Your score, place and crowd score come from the game you synced. The replay is uploaded with your other games, and you can turn it off with "Save 3D replays of my builds" in the mod's Settings.</p>
+      <p>We store replays to show your build in 3D on its own page and, if you choose, on your profile and the theme board. Every build starts private. You can make each one unlisted (anyone with the link can open it), public (shown on your profile and on the theme board for its theme, with your name), or delete it, from your Account page. Replays are deleted with your account and are included when you download your data.</p></section>
+    <section><h2>AI training</h2>
+      <p>Your Account page has a setting, "Allow my builds to be used to train AI models". It is off unless you turn it on, and you can change it at any time. We store your choice with the time you made it, and keep a record of each change.</p>
+      <p>Nothing is trained on builds today. Replays are kept as theme, blocks and crowd score so that a training set could be made later. If that happens, it would only include builds of players who have the setting on at that time, without names or account details, and this page would be updated first. Turning it off keeps your builds out of anything made after that.</p></section>
     <section><h2>Bug reports (/bb report)</h2>
       <p>The mod keeps a short log of your last few games in memory so you can send it to us if something goes wrong. It is sent only when you type <code>/bb report</code>, never automatically, and it disappears when you close the game.</p>
       <p>A report contains the game's own messages (such as the theme, your score and place, votes you cast, rewards and who joined or left), the scoreboard, what the mod worked out from them, your mod and Minecraft versions, and anything you write after the command. It is linked to your Minecraft account.</p>
@@ -194,7 +204,7 @@ function privacyPage() {
       <p>If you ask for a password reset, we email a one-time link to the address on your account through our email provider, Resend, who see your email address. The link works for one hour; we store only a hash of it.</p></section>
     <section><h2>Other players and public profiles</h2>
       <p>Better Battle fetches public Build Battle stats from the official Hypixel API by UUID for leaderboard players, players seen in lobbies, and players someone searches for. Players who have never signed up can appear in the global ranking. We keep only their name, UUID and public Hypixel Build Battle stats while they are in the ranking, and do not record who saw them or in which lobby. They can ask us on Discord to be removed.</p>
-      <p>Profiles are public. They can show a name, Hypixel stats, rank, bio, pins, Better Battle matches, achievements, weekly challenge progress, Speed Builders best times and heatmap. Your best time on each Speed Builders build also appears with your name on that build's public leaderboard, and anyone can compare two profiles side by side. Email, Discord ID and votes are never public.</p></section>
+      <p>Profiles are public. They can show a name, Hypixel stats, rank, bio, pins, Better Battle matches, builds you made public, achievements, weekly challenge progress, Speed Builders best times and heatmap. Your best time on each Speed Builders build also appears with your name on that build's public leaderboard, and anyone can compare two profiles side by side. Email, Discord ID and votes are never public.</p></section>
     <section><h2>Services involved</h2>
       <p>Cloudflare carries all traffic and sees IP addresses. Player heads load from mc-heads.net, which sees the visitor's IP. Discord avatars load from cdn.discordapp.com. The server contacts Hypixel and Mojang, fetches player heads from mc-heads.net to draw profile card images, and contacts Discord only if you use Discord login.</p>
       <p>If you buy a plan, payment is handled by Stripe, who receive your payment details and email. We store only your Stripe customer and subscription IDs, your plan and when it ends. We never receive your card number.</p>
@@ -204,7 +214,7 @@ function privacyPage() {
     <section><h2>Your choices and age</h2>
       <p>You can delete your account or download a copy of your data from the Account page. To request a correction or removal of account data, contact us on Discord using the link below. Public Hypixel stats can also be removed on request.</p>
       <p>You must be at least 13, or older if your country requires it, to make an account. If we learn that an account belongs to someone under 13, we delete it. Parents or guardians can ask us to do so on Discord.</p>
-      <p class="contact-block">${supportContact()}</p></section>`, true, "24 November 2026");
+      <p class="contact-block">${supportContact()}</p></section>`, true, "27 November 2026");
 }
 
 function termsPage() {
@@ -643,11 +653,14 @@ async function profilePage(name) {
 
     ${positionsSection()}
 
+    ${profileBuildsSection()}
+
     ${bb ? modSections(bb) : getModCard()}`; }, app);
   tally(app);
 
   decorateProfile(p);
   loadPositions(p.name);
+  loadProfileBuilds(p.name);
 
   document.getElementById("share-card").addEventListener("click", () => openShareCard(p));
 
@@ -1192,6 +1205,8 @@ async function accountPage() {
 
     <section class="card" id="pins-card"></section>
 
+    ${accountBuildsSections()}
+
     <section class="card export-card">
       <div>
         <h2>Download my data</h2>
@@ -1230,6 +1245,7 @@ async function accountPage() {
   renderPlanCard(document.getElementById("plan-card"));
   setUpBio();
   setUpPins();
+  setUpAccountBuilds();
   setUpAccountDeletion();
 }
 

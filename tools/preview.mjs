@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { replayRoute } from "./preview-replays.mjs";
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../web");
 const PORT = Number(process.env.PORT ?? 5173);
@@ -229,6 +230,7 @@ const server = http.createServer((req, res) => {
   }
   if (p.startsWith("/bb/v1/")) {
     const route = p.slice(6);
+    if (replayRoute(req, res, route, { json, players, signedIn: linked() })) return;
     if (route === "/mod/latest") return json(res, 200, { version: modVersion, builtAt: new Date().toISOString(),
       fabric: modJars.fabric?.asset ?? null, fabric262: modJars.fabric262?.asset ?? null, forge: modJars.forge?.asset ?? null });
     if (route.startsWith("/auth/") || route === "/me" || route.startsWith("/me/")) return accountRoute(req, res, route, url);

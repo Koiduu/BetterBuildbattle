@@ -48,6 +48,8 @@ public final class Config {
     public boolean updateNotices = true;
     /** Save a screenshot of your build when each round's building time ends. Kept for 15 days. */
     public boolean roundScreenshots = true;
+    /** Save the blocks of your own plot when building ends and upload them, so the website can show it in 3D. */
+    public boolean saveReplays = true;
     /** For slower PCs: far fewer heads drawn at once in the Head Database, which is the heaviest screen. */
     public boolean lowEndMode = false;
     /** The version whose What's New page was last shown. */
@@ -89,6 +91,7 @@ public final class Config {
     public static final java.util.List<Toggle> TOGGLES = java.util.Collections.unmodifiableList(java.util.Arrays.asList(
         new Toggle("lowEndMode", "Low-end mode", "Fewer heads on screen at once in the Head Database, for slower PCs"),
         new Toggle("roundScreenshots", "Round screenshots", "Save a picture of your build each round, kept for 15 days (/bb shots)"),
+        new Toggle("saveReplays", "Save 3D replays of my builds", "Upload your own plot after each round for the website's 3D view. Private unless you share it"),
         new Toggle("spbTimer", "Speed Builders timer", "A stopwatch with your best time while you build"),
         new Toggle("spbShowRecord", "Show world record", "Put the Better Battle record on the timer too"),
         new Toggle("pinnedAchievementsHud", "Pinned achievements HUD", "Keep up to three achievement goals on screen"),
