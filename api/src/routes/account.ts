@@ -316,6 +316,7 @@ export function accountRoutes(app: Router) {
       pool.query(
         `SELECT id, name, status, reject_reason, texture_hash, encode(png, 'base64') AS png_base64, created_at, reviewed_at, ready_at
          FROM custom_heads WHERE user_id = $1 ORDER BY created_at`, [userId]),
+      pool.query(
         `SELECT id, match_nonce, played_at, mode, theme, placement, players, score, crowd_score, size_x, size_y, size_z,
                 block_count, format, encode(blocks, 'base64') AS blocks_base64, visibility, created_at
          FROM build_replays WHERE user_id = $1 ORDER BY played_at`, [userId]),
