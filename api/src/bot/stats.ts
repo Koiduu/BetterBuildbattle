@@ -328,6 +328,7 @@ async function help(interaction: ChatInputCommandInteraction) {
     .addFields(
       { name: "Players", value: "`/stats` profile card\n`/leaderboards` every leaderboard position ⭐\n`/compare` side by side (up to 4 👑)\n`/recent` latest games\n`/weekly` weekly challenges" },
       { name: "Rankings", value: "`/top` top players on any of " + BOARDS.length + " leaderboards\n`/records` Speed Builders world records" },
+      { name: "Crews", value: "`/crew info` a crew's card\n`/crew top` the top crews\n`/crew weekly` this week's crew challenge" },
       { name: "You", value: "`/verify` link your Minecraft account\n`/plans` plans and yours\n`/download` get the mod" },
     )
     .addFields({ name: "​", value: "⭐ Architect · 👑 Master Builder · everything else is free" });

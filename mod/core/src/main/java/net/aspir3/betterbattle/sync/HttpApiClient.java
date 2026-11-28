@@ -118,6 +118,19 @@ public final class HttpApiClient implements ApiClient {
         return gson.fromJson(request("GET", "/mod/compare?name=" + java.net.URLEncoder.encode(name, "UTF-8"), null), Compare.class);
     }
 
+    private static final class CrewReply {
+        Crew crew;
+    }
+
+    public Crew crew() throws Exception {
+        try {
+            return gson.fromJson(request("GET", "/mod/crew", null), CrewReply.class).crew;
+        } catch (Exception e) {
+            if (String.valueOf(e.getMessage()).startsWith("HTTP 404")) throw new UnsupportedOperationException("crew");
+            throw e;
+        }
+    }
+
     public Bootstrap bootstrap() throws Exception {
         return gson.fromJson(request("GET", "/mod/bootstrap", null), Bootstrap.class);
     }

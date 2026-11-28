@@ -13,6 +13,7 @@ import { worldRecords } from "../services/speedBuilders";
 import { updateProgressBoards, updateModeWinRates } from "../services/boards";
 import { recordBroken, type RecordBroken } from "../lib/events";
 import { rankSummary, playerSummary } from "../services/modInfo";
+import { afterCrewSync, modCrewTag } from "../services/crews";
 
 const Mode = z.enum(["solo", "teams", "pro", "gtb", "speed_builders"]);
 
@@ -140,10 +141,11 @@ export function modRoutes(app: Router) {
 
   // ---- Bootstrap: catalog, weekly challenges with progress, confirmed achievements, Speed Builders records ----
   app.get("/mod/bootstrap", [requireModToken], async (req) => {
-    const [mine, weekly, records] = await Promise.all([
+    const [mine, weekly, records, crew] = await Promise.all([
       pool.query("SELECT achievement_id FROM user_achievements WHERE user_id = $1", [req.user.id]),
       weeklyProgress(pool, req.user.id),
       worldRecords(),
+      modCrewTag(req.user.id).catch(() => null),
     ]);
     return {
       catalogVersion: catalog.catalog_version,
@@ -152,6 +154,8 @@ export function modRoutes(app: Router) {
       weekEndsAt: weekly.weekEndsAt,
       // Times only: the mod shows them next to its timer. No placements, so nothing can guide a build.
       worldRecords: records.map((r) => ({ build: r.build, name: r.name, holder: r.holder, timeMs: r.timeMs })),
+      // The player's crew tag for the B menu, or null.
+      crew,
     };
   });
 
@@ -285,7 +289,9 @@ export function modRoutes(app: Router) {
         const totals = await pool.query("SELECT xp, ap FROM user_progress WHERE user_id = $1", [userId]);
         await updateProgressBoards(uuid, Number(totals.rows[0]?.xp ?? 0), Number(totals.rows[0]?.ap ?? 0)).catch(() => {});
         await updateModeWinRates(uuid, userId).catch(() => {});
-        return { accepted, rejected, confirmed, revoked, level, xp: Number(prog.rows[0].xp),
+        const crewXp = await afterCrewSync(userId).catch((e) => { console.warn("crew sync failed", e); return 0; });
+        return { accepted, rejected, confirmed, revoked, level: crewXp ? levelForXp(Number(prog.rows[0].xp) + crewXp) : level,
+                 xp: Number(prog.rows[0].xp) + crewXp, crewXp,
                  globalRank: rank, rankedPlayers: of,
                  weekly: weekly.weekly, weekEndsAt: weekly.weekEndsAt, weeklyCompleted: weekly.completedNow };
       } catch (e) {

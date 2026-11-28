@@ -10,7 +10,7 @@ export const RESERVED = new Set([
   "plans", "pricing", "privacy", "terms", "cookies", "support", "groups", "wrapped", "insights", "admin", "api", "bb",
   "fonts", "assets", "static", "index", "app", "features", "card", "style", "robots", "favicon", "sitemap", "about",
   "help", "discord", "download", "billing", "settings", "me", "null", "undefined", "betterbattle", "better-battle",
-  "hypixel", "mojang", "minecraft", "microsoft", "staff", "mod", "moderator", "owner", "official",
+  "hypixel", "mojang", "minecraft", "microsoft", "staff", "mod", "moderator", "owner", "official", "crew", "crews",
 ]);
 
 export const VANITY = /^[a-z0-9][a-z0-9_-]{2,19}$/;

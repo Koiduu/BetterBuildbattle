@@ -7,7 +7,8 @@ import { pool } from "../db/pool";
 
 interface Track { track: string; name: string; description: string; category: string; tiers: number[]; points: number[] }
 interface OneOff { id: string; name: string; description: string; category: string; points: number; secret?: boolean; rule: string }
-interface Catalog { catalog_version: number; tracks: Track[]; one_offs: OneOff[]; weekly_pool: { id: string; text: string; xp: number }[] }
+interface Catalog { catalog_version: number; tracks: Track[]; one_offs: OneOff[]; weekly_pool: { id: string; text: string; xp: number }[];
+  crew_weekly_pool?: { id: string; text: string; xp: number; target: number }[] }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const catalog: Catalog = YAML.parse(

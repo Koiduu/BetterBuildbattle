@@ -25,6 +25,8 @@ public final class MenuScreen extends GuiScreen implements GuiYesNoCallback {
     private long level, xpInto, xpNeeded;
     private int games, wins, unlocked, ap, pending;
     private String rank = "-";
+    /** The crew tag with its colour code, or null. */
+    private String crewTag;
     private String syncLine = "";
 
     public MenuScreen(GuiScreen parent) {
@@ -69,6 +71,7 @@ public final class MenuScreen extends GuiScreen implements GuiYesNoCallback {
             String r = db.getMeta("rank", null);
             String of = db.getMeta("ranked_players", null);
             rank = r == null ? "-" : "#" + String.format("%,d", Long.parseLong(r)) + (of == null ? "" : " of " + String.format("%,d", Long.parseLong(of)));
+            crewTag = core.crewTag();
             long[] lv = core.levelProgress();
             level = lv[0];
             xpInto = lv[1];
@@ -148,7 +151,7 @@ public final class MenuScreen extends GuiScreen implements GuiYesNoCallback {
             return;
         }
 
-        drawCenteredString(fontRendererObj, mc.getSession().getUsername(), cx, y, 0xFFFFFF);
+        drawCenteredString(fontRendererObj, (crewTag == null ? "" : crewTag + " §f") + mc.getSession().getUsername(), cx, y, 0xFFFFFF);
         y += 18;
 
         // Level number and bar, exactly like the vanilla XP bar
@@ -176,7 +179,7 @@ public final class MenuScreen extends GuiScreen implements GuiYesNoCallback {
         String[][] rows = {
             {"Games logged", String.format("%,d", games), "Wins", String.format("%,d", wins)},
             {"Achievements", unlocked + " / " + Catalog.all().size(), "Aspiring Points", String.format("%,d", ap)},
-            {"Global rank", rank, "", ""},
+            {"Global rank", rank, crewTag == null ? "" : "Crew", crewTag == null ? "" : crewTag},
         };
         drawRect(px - 6, y - 5, px + panelW + 6, y + rows.length * rowH + 1, 0x66000000);
         int half = panelW / 2;

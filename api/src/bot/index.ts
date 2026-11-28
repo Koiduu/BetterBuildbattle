@@ -9,6 +9,7 @@ import {
   type Interaction,
 } from "discord.js";
 import { commands } from "./commands";
+import { handleCrewCommand } from "./crews";
 import { handleFeatureCommand } from "./features";
 import { handleModerationCommand } from "./moderation";
 import { handleTicketButton, handleTicketCommand, handleTicketModal } from "./tickets";
@@ -77,6 +78,7 @@ export async function startDiscordBot(token: string, guildId: string) {
     void (async () => {
       if (interaction.isChatInputCommand()) {
         if (await handleStatsCommand(interaction) !== false) return;
+        if (await handleCrewCommand(interaction) !== false) return;
         if (await handleFeatureCommand(interaction) !== false) return;
         if (await handleTicketCommand(interaction) !== false) return;
         await handleModerationCommand(interaction);

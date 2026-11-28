@@ -72,6 +72,37 @@ public interface ApiClient {
         throw new UnsupportedOperationException("compare");
     }
 
+    /** The player's crew tag, as the B menu shows it. chat is the tag with its colour code, e.g. "§b[ASP]". */
+    final class CrewTag {
+        public String tag, name, color, chat, role;
+    }
+
+    final class CrewWeekly {
+        public String text;
+        public int progress, target, xp;
+        public boolean done;
+    }
+
+    final class CrewMember {
+        public String name;
+        public long xp;
+    }
+
+    /** /bb crew. Numbers are the whole crew's. Ranks are null when the crew isn't on that board. */
+    final class Crew {
+        public String name, tag, color, chat, role;
+        public int members, maxMembers, crews;
+        public long score, wins, weekXp;
+        public Integer scoreRank, weekXpRank;
+        public CrewWeekly weekly;
+        public List<CrewMember> topThisWeek = new ArrayList<CrewMember>();
+    }
+
+    /** The player's crew, or null when they aren't in one. Needs a newer server; older ones answer 404. */
+    default Crew crew() throws Exception {
+        throw new UnsupportedOperationException("crew");
+    }
+
     /** World records, weekly challenges and the like. Fetched now and then, not every sync. */
     Bootstrap bootstrap() throws Exception;
 
@@ -92,6 +123,8 @@ public interface ApiClient {
         public List<Weekly> weeklyChallenges = new ArrayList<Weekly>();
         public String weekEndsAt;
         public List<WorldRecord> worldRecords = new ArrayList<WorldRecord>();
+        /** Null when the player isn't in a crew (or the server is older than crews). */
+        public CrewTag crew;
     }
 
     final class Rejection {

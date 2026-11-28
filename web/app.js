@@ -8,6 +8,7 @@ import {
 } from "./plans.js";
 import { profileSkeleton, leaderboardSkeleton, reveal, tally, watchReveals } from "./skeleton.js";
 import { updateLaunchBar } from "./launch.js";
+import { crewsPage, crewPage, decorateProfileCrew } from "./crews.js";
 
 const API = "/bb/v1";
 const app = document.getElementById("app");
@@ -99,6 +100,8 @@ const routes = [
   { path: /^\/wrapped\/?$/, page: wrappedPage },
   { path: /^\/groups\/?$/, page: groupsPage },
   { path: /^\/groups\/([a-z0-9]{6,20})\/?$/, page: groupPage },
+  { path: /^\/crews\/?$/, page: crewsPage, nav: "crews" },
+  { path: /^\/crew\/([A-Za-z0-9]{2,5})\/?$/, page: crewPage, nav: "crews" },
   { path: /^\/speed-builders\/?$/, page: speedBuildersPage, nav: "spb" },
   { path: /^\/speed-builders\/([a-z0-9_]{1,48})\/?$/, page: speedBuildPage, nav: "spb" },
   { path: /^\/compare(?:\/([A-Za-z0-9_]{1,16}))?(?:\/([A-Za-z0-9_]{1,16}))?(?:\/([A-Za-z0-9_]{1,16}))?(?:\/([A-Za-z0-9_]{1,16}))?\/?$/, page: comparePage },
@@ -648,6 +651,7 @@ async function profilePage(name) {
 
   decorateProfile(p);
   loadPositions(p.name);
+  decorateProfileCrew(p.name);
 
   document.getElementById("share-card").addEventListener("click", () => openShareCard(p));
 
