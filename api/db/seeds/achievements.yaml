@@ -625,3 +625,16 @@ weekly_pool:
   - { id: w_streak_3, text: "Win 3 games in a row", xp: 350 }
   - { id: w_palette, text: "Win with a /bb palette roll", xp: 400 }
   - { id: w_marathon, text: "Play every mode at least once", xp: 200 }
+
+# Crew challenges: one a week for every crew, from games its members play that week (only games played after
+# they joined count). target is what the whole crew needs together. Each member who played a game towards it
+# gets the XP when the crew finishes it.
+crew_weekly_pool:
+  - { id: c_teams_25, text: "Win 25 Teams games as a crew", target: 25, xp: 300 }
+  - { id: c_wins_50, text: "Win 50 games as a crew", target: 50, xp: 300 }
+  - { id: c_games_150, text: "Play 150 games as a crew", target: 150, xp: 250 }
+  - { id: c_xp_25k, text: "Earn 25,000 XP as a crew", target: 25000, xp: 300 }
+  - { id: c_gtb_150, text: "Guess 150 builds correctly as a crew", target: 150, xp: 250 }
+  - { id: c_spb_40, text: "Finish 40 perfect Speed Builders rounds as a crew", target: 40, xp: 300 }
+  - { id: c_pro_10, text: "Win 10 Pro games as a crew", target: 10, xp: 350 }
+  - { id: c_themes_40, text: "Build 40 different themes as a crew", target: 40, xp: 250 }

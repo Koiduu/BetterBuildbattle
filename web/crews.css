@@ -1,0 +1,33 @@
+/* Crews: the crews page, a crew's page and the tag on profiles (web/crews.js). */
+
+.crew-tag { font-family: var(--display); font-weight: 600; text-shadow: 2px 2px 0 #000; white-space: nowrap; }
+.crew-chip { text-decoration: none; }
+.crew-chip:hover { border-color: var(--gold); }
+
+.crew-name { font-size: clamp(26px, 4vw, 38px); line-height: 1.1; }
+.crew-head .bio { margin: 8px 0 4px; }
+.crew-banner { height: 72px; }
+.crew-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 14px; }
+.crew-stats .stat:nth-child(odd) { border-right: 0; }
+.crew-stats .stat:not(:nth-child(3n)) { border-right: 1px solid var(--line); }
+.crew-stats .stat:nth-last-child(-n + 3) { border-bottom: 0; }
+.crew-stats .stat-value { font-size: 24px; }
+@media (max-width: 640px) {
+  .crew-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .crew-stats .stat { border-right: 0 !important; border-bottom: 1px solid var(--line) !important; }
+}
+
+.crew-challenge { margin: 8px 0 4px; font-size: 16px; }
+.crew-activity { font-weight: 400; }
+.crew-actions { justify-content: flex-end; flex-wrap: wrap; }
+
+.crew-form { max-width: 720px; }
+.crew-form-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.crew-form-row .field { flex: 1 1 200px; }
+.crew-form-row .crew-tag-field { flex: 0 1 110px; }
+.crew-form select {
+  height: 40px; padding: 0 8px; background: #000; color: #fff; border: 2px solid #a0a0a0; border-radius: 0; font: inherit;
+}
+.crew-form select:focus { border-color: #fff; outline: 0; }
+.crew-preview { padding: 8px 12px; background: var(--card-2); border: 2px solid var(--edge); }
+.player + .mc-title { margin-left: 6px; }

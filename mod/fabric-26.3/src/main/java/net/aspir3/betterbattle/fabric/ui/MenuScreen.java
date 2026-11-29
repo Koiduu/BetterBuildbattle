@@ -33,6 +33,8 @@ public final class MenuScreen extends Screen {
     private long level, xpInto, xpNeeded;
     private int games, wins, unlocked, ap, pending;
     private String rank = "–";
+    /** The crew tag with its colour code, or null. */
+    private String crewTag;
     private String syncLine = "";
 
     public MenuScreen(Screen parent) {
@@ -104,6 +106,7 @@ public final class MenuScreen extends Screen {
             String r = db.getMeta("rank", null);
             String of = db.getMeta("ranked_players", null);
             rank = r == null ? "–" : "#" + String.format("%,d", Long.parseLong(r)) + (of == null ? "" : " of " + String.format("%,d", Long.parseLong(of)));
+            crewTag = core.crewTag();
             long[] lv = core.levelProgress();
             level = lv[0];
             xpInto = lv[1];
@@ -153,7 +156,7 @@ public final class MenuScreen extends Screen {
         }
 
         boolean themed = Theme.on();
-        graphics.centeredText(font, Component.literal(minecraft.getGameProfile().name()), cx, y, themed ? Theme.TEXT : 0xFFFFFFFF);
+        graphics.centeredText(font, Component.literal((crewTag == null ? "" : crewTag + " §f") + minecraft.getGameProfile().name()), cx, y, themed ? Theme.TEXT : 0xFFFFFFFF);
         y += 18;
 
         // Level, drawn like the vanilla XP bar and number
@@ -186,7 +189,7 @@ public final class MenuScreen extends Screen {
         String[][] rows = {
             {"Games logged", String.format("%,d", games), "Wins", String.format("%,d", wins)},
             {"Achievements", unlocked + " / " + Catalog.all().size(), "Aspiring Points", String.format("%,d", ap)},
-            {"Global rank", rank, "", ""},
+            {"Global rank", rank, crewTag == null ? "" : "Crew", crewTag == null ? "" : crewTag},
         };
         if (themed) card(graphics, px - 6, y - 5, px + panelW + 6, y + rows.length * rowH + 1);
         else graphics.fill(px - 6, y - 5, px + panelW + 6, y + rows.length * rowH + 1, 0x66000000);

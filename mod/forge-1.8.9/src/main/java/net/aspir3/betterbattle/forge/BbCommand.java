@@ -51,7 +51,7 @@ final class BbCommand extends CommandBase {
 
     @Override
     public List<String> addTabCompletionOptions(ICommandSender sender, String[] args, BlockPos pos) {
-        if (args.length == 1) return getListOfStringsMatchingLastWord(args, "help", "stats", "rank", "compare", "voice", "achievements", "heads", "banners", "recap", "weekly", "news", "lfg", "settings", "sync", "link", "report", "palette", "debug");
+        if (args.length == 1) return getListOfStringsMatchingLastWord(args, "help", "stats", "rank", "crew", "compare", "voice", "achievements", "heads", "banners", "recap", "weekly", "news", "lfg", "settings", "sync", "link", "report", "palette", "debug");
         return null;
     }
 
@@ -67,6 +67,8 @@ final class BbCommand extends CommandBase {
             mod.openLater(new TextPageScreen(null, core.statsPage()));
         } else if (sub.equals("rank")) {
             core.rank();
+        } else if (sub.equals("crew")) {
+            core.crew();
         } else if (sub.equals("compare")) {
             if (args.length < 2) mod.chat(P + "Usage: §b/bb compare <name>");
             else core.compare(args[1]);
