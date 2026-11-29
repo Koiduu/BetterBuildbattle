@@ -346,6 +346,15 @@ public class BetterBattleForge implements Platform {
     }
 
     @Override
+    public String blockAt(int x, int y, int z) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.theWorld == null) return null;
+        BlockPos pos = new BlockPos(x, y, z);
+        if (!mc.theWorld.isBlockLoaded(pos)) return null;
+        return LegacyStates.modern(mc.theWorld.getBlockState(pos), pos);
+    }
+
+    @Override
     public void chatEvidence(String message, String hover, String button, String suggest) {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.ingameGUI == null) return;

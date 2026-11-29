@@ -8,6 +8,8 @@ import net.aspir3.betterbattle.game.SpbTracker;
 import net.aspir3.betterbattle.pages.Pages;
 import net.aspir3.betterbattle.parse.ChatParser;
 import net.aspir3.betterbattle.progress.Level;
+import net.aspir3.betterbattle.replay.ReplayCapture;
+import net.aspir3.betterbattle.replay.ReplayStore;
 import net.aspir3.betterbattle.shots.RoundShots;
 import net.aspir3.betterbattle.store.LocalDatabase;
 import net.aspir3.betterbattle.sync.ApiClient;
@@ -49,6 +51,9 @@ public final class BetterBattle {
 
     private LocalDatabase db;
     private SyncService sync;
+    private ReplayStore replays;
+    /** Building ended and the round screenshot waits for voting to reach the player's own plot. */
+    private boolean shotPending;
     private net.aspir3.betterbattle.pings.TeammatePings pings;
     private GameStateMachine game;
     private String playerName;
@@ -231,6 +236,9 @@ public final class BetterBattle {
             db = new LocalDatabase(dir.getParentFile(), uuid.toString());
             HttpApiClient api = new HttpApiClient(config.apiBase, modVersion, mcVersion);
             sync = new SyncService(db, api, name, new SyncListener());
+            replays = new ReplayStore(new File(new File(dir, "replays"), uuid.toString()));
+            replays.prune(System.currentTimeMillis());
+            sync.setReplays(replays);
             pings = new net.aspir3.betterbattle.pings.TeammatePings(new PingTransport(api), new PingListener());
             game = new GameStateMachine(parser, new GameListener(), mcVersion, name);
             game.setSpbRecords(new LocalRecords());
@@ -275,6 +283,8 @@ public final class BetterBattle {
         sync = null;
         db = null;
         game = null;
+        replays = null;
+        shotPending = false;
         debugLog = null;
         seenThisSession.clear();
         unusualGuessers.clear();
@@ -714,6 +724,16 @@ public final class BetterBattle {
         return new long[] {level, xp - base, Level.totalXpForLevel(level + 1) - base};
     }
 
+    private static java.util.Timer timer;
+
+    /** Runs a task off the main thread after a delay. */
+    private static synchronized void later(long ms, final Runnable task) {
+        if (timer == null) timer = new java.util.Timer("BetterBattle-Later", true);
+        timer.schedule(new java.util.TimerTask() {
+            public void run() { task.run(); }
+        }, ms);
+    }
+
     // ---- internals
 
     private final class GameListener implements GameStateMachine.Listener {
@@ -721,20 +741,62 @@ public final class BetterBattle {
             debug("state: " + state);
             GameStateMachine.State before = lastState;
             lastState = state;
-            // Building time just ran out: take a picture of the build.
-            if (before == GameStateMachine.State.BUILDING && state == GameStateMachine.State.VOTING && config.roundScreenshots) {
-                final File file = new File(RoundShots.dir(dir), RoundShots.fileName(System.currentTimeMillis(), game.mode(), game.theme()));
-                platform.runOnMainThread(new Runnable() {
-                    public void run() {
-                        file.getParentFile().mkdirs();
-                        try {
-                            platform.screenshot(file);
-                        } catch (Throwable t) {
-                            debug("round screenshot failed: " + t);
-                        }
-                    }
-                });
+            // Building time just ran out. The player is usually still mid-build with the camera against a
+            // block, so the screenshot waits for voting to reach their own plot (onOwnPlotShown).
+            if (before == GameStateMachine.State.BUILDING && state == GameStateMachine.State.VOTING) {
+                shotPending = config.roundScreenshots;
+                if (config.saveReplays) captureReplay();
             }
+            if (state == GameStateMachine.State.IDLE) shotPending = false;
+        }
+
+        /** Voting shows the player's own plot: Hypixel has moved the camera to look at it. */
+        public void onOwnPlotShown() {
+            if (!shotPending || game == null) return;
+            shotPending = false;
+            final File file = new File(RoundShots.dir(dir), RoundShots.fileName(System.currentTimeMillis(), game.mode(), game.theme()));
+            // A moment for the teleport and the plot's chunks to arrive before the picture
+            later(1500, new Runnable() {
+                public void run() {
+                    platform.runOnMainThread(new Runnable() {
+                        public void run() {
+                            file.getParentFile().mkdirs();
+                            try {
+                                platform.screenshot(file);
+                            } catch (Throwable t) {
+                                debug("round screenshot failed: " + t);
+                            }
+                        }
+                    });
+                }
+            });
+        }
+
+        /** Saves the player's OWN plot, right as building ends. Never anyone else's. */
+        private void captureReplay() {
+            final GameStateMachine g = game;
+            final ReplayStore store = replays;
+            if (g == null || store == null || g.plot() == null || !ReplayCapture.replayable(g.mode())) return;
+            final net.aspir3.betterbattle.game.PlotTracker plot = g.plot();
+            final String nonce = g.matchNonce(), mode = g.mode(), theme = g.theme();
+            platform.runOnMainThread(new Runnable() {
+                public void run() {
+                    try {
+                        ReplayStore.Pending p = ReplayCapture.capture(new net.aspir3.betterbattle.replay.BuildReplay.BlockSource() {
+                            public String blockAt(int x, int y, int z) { return platform.blockAt(x, y, z); }
+                        }, plot, nonce, mode, theme, mcVersion, System.currentTimeMillis());
+                        if (p == null) {
+                            debug("replay: plot not readable or empty");
+                            return;
+                        }
+                        store.save(p);
+                        debug("replay: saved " + p.sizeX + "x" + p.sizeY + "x" + p.sizeZ + ", " + p.blockCount + " blocks, "
+                            + p.blocks.length() + " chars");
+                    } catch (Throwable t) {
+                        debug("replay failed: " + t);
+                    }
+                }
+            });
         }
 
         public void onMatchFinished(MatchRecord m) {
@@ -748,6 +810,11 @@ public final class BetterBattle {
                 platform.chat("\u00a7d\u00a7lBetter Battle \u00a78\u00bb \u00a77Your votes are saved for your end-of-year "
                     + "\u00a7dBuild Battle Wrapped\u00a77. Don't want that? Set \u00a7fshareVotes \u00a77to \u00a7ffalse \u00a77in "
                     + "config/betterbattle/config.json.");
+            }
+            try {
+                if (replays != null) replays.finish(m.nonce, m.placement, m.players, m.score);
+            } catch (Exception e) {
+                debug("replay result not saved: " + e);
             }
             try {
                 if (!db.insertMatch(m)) return;

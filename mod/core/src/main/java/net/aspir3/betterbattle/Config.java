@@ -48,6 +48,8 @@ public final class Config {
     public boolean updateNotices = true;
     /** Save a screenshot of your build when each round's building time ends. Kept for 15 days. */
     public boolean roundScreenshots = true;
+    /** Save the blocks of your own plot when building ends and upload them, so the website can show it in 3D. */
+    public boolean saveReplays = true;
     /** The dark, pink-accented look of battle.aspir3.net: a resource pack built into the mod, plus the mod's own screens. */
     public boolean uiTheme = true;
     /** Pop-ups when someone asks to join your lobby, the host answers you, or a lobby slot frees up. */
@@ -103,6 +105,7 @@ public final class Config {
         new Toggle("uiTheme", "Better Battle look", "Dark menus in the colours of battle.aspir3.net (reloads textures)"),
         new Toggle("lowEndMode", "Low-end mode", "Fewer heads on screen at once in the Head Database, for slower PCs"),
         new Toggle("roundScreenshots", "Round screenshots", "Save a picture of your build each round, kept for 15 days (/bb shots)"),
+        new Toggle("saveReplays", "Save 3D replays of my builds", "Upload your own plot after each round for the website's 3D view. Private unless you share it"),
         new Toggle("spbTimer", "Speed Builders timer", "A stopwatch with your best time while you build"),
         new Toggle("spbShowRecord", "Show world record", "Put the Better Battle record on the timer too"),
         new Toggle("pinnedAchievementsHud", "Pinned achievements HUD", "Keep up to three achievement goals on screen"),

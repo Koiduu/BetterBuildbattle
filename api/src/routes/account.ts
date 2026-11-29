@@ -295,7 +295,7 @@ export function accountRoutes(app: Router) {
     const [
       sessions, matches, matchVotes, pinnedMatches, userStats, userProgress,
       userAchievements, userWeeklyChallenges, userThemes, spbPersonalBests,
-      rankSnapshots, linkCodes, dailyActivity, bugReports, customHeads,
+      rankSnapshots, linkCodes, dailyActivity, bugReports, customHeads, buildReplays, aiConsentLog,
     ] = await Promise.all([
       pool.query(
         `SELECT id, kind, mod_version, mc_version, expires_at, created_at
@@ -316,6 +316,11 @@ export function accountRoutes(app: Router) {
       pool.query(
         `SELECT id, name, status, reject_reason, texture_hash, encode(png, 'base64') AS png_base64, created_at, reviewed_at, ready_at
          FROM custom_heads WHERE user_id = $1 ORDER BY created_at`, [userId]),
+      pool.query(
+        `SELECT id, match_nonce, played_at, mode, theme, placement, players, score, crowd_score, size_x, size_y, size_z,
+                block_count, format, encode(blocks, 'base64') AS blocks_base64, visibility, created_at
+         FROM build_replays WHERE user_id = $1 ORDER BY played_at`, [userId]),
+      pool.query("SELECT allowed, changed_at FROM ai_consent_log WHERE user_id = $1 ORDER BY changed_at", [userId]),
     ]);
     req.reply.headers["content-disposition"] = 'attachment; filename="better-battle-data.json"';
     return {
@@ -340,6 +345,8 @@ export function accountRoutes(app: Router) {
         bugReports: bugReports.rows,
         dailyActivity: dailyActivity.rows,
         customHeads: customHeads.rows,
+        buildReplays: buildReplays.rows,
+        aiConsentLog: aiConsentLog.rows,
       },
     };
   });

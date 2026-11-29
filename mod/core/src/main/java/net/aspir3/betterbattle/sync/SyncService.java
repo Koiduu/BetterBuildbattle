@@ -84,6 +84,51 @@ public final class SyncService {
         }
     });
 
+    private volatile net.aspir3.betterbattle.replay.ReplayStore replays;
+
+    /** Saved builds go up after the games they belong to. */
+    public void setReplays(net.aspir3.betterbattle.replay.ReplayStore replays) { this.replays = replays; }
+
+    /** A replay whose game the server hasn't seen this many times is given up on. */
+    static final int REPLAY_MAX_MISSES = 10;
+
+    /**
+     * Uploads finished replays, after the games went up. Never fails the sync: a replay that can't go up
+     * now waits for the next one, one the server turns down is dropped.
+     */
+    void uploadReplays() {
+        net.aspir3.betterbattle.replay.ReplayStore store = replays;
+        if (store == null) return;
+        for (net.aspir3.betterbattle.replay.ReplayStore.Pending p : store.ready()) {
+            if (stopped) return;
+            try {
+                api.uploadReplay(p);
+                store.delete(p.matchNonce);
+            } catch (UnsupportedOperationException e) {
+                return;
+            } catch (ApiClient.Unauthorized e) {
+                return;
+            } catch (Exception e) {
+                String m = String.valueOf(e.getMessage());
+                try {
+                    if (m.startsWith("HTTP 404") && m.contains("match_not_found")) {
+                        // its game may not have gone up yet; give up after a while
+                        if (++p.misses < REPLAY_MAX_MISSES) store.save(p);
+                        else store.delete(p.matchNonce);
+                    } else if (m.startsWith("HTTP 404")) {
+                        return;   // a server from before replays: keep them for when it updates
+                    } else if (m.startsWith("HTTP 4") && !m.startsWith("HTTP 429")) {
+                        store.delete(p.matchNonce);   // turned down (too big, already there, ...): don't resend forever
+                    } else {
+                        return;   // offline or the server is busy: try the rest later too
+                    }
+                } catch (Exception ignored) {
+                    return;
+                }
+            }
+        }
+    }
+
     private long backoffMs;
     private long nextAttemptAt;
     private volatile boolean offline;
@@ -495,6 +540,7 @@ public final class SyncService {
                 synchronized (seenPlayers) { seenPlayers.subList(0, seen.size()).clear(); }
             } while (batch.size() == BATCH && ++rounds < 20);
             db.setMeta("last_sync_at", Long.toString(System.currentTimeMillis()));
+            uploadReplays();
             if (System.currentTimeMillis() - lastBootstrapAt > BOOTSTRAP_EVERY_MS) {
                 // Not worth failing the sync over: records and weekly challenges can wait.
                 try {

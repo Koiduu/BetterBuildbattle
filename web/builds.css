@@ -1,0 +1,83 @@
+/* 3D build replays and the theme board (web/builds.js). */
+
+.build-intro { flex-direction: row; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.build-intro .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.viewer-card { padding: 0; overflow: hidden; }
+.viewer-wrap { position: relative; background: var(--bg); border-bottom: 2px solid var(--edge); }
+.viewer { display: block; width: 100%; height: min(62vh, 560px); cursor: grab; }
+.viewer:active { cursor: grabbing; }
+.viewer:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.viewer-hint { position: absolute; left: 12px; bottom: 8px; margin: 0; font-size: 12px; pointer-events: none; text-shadow: 1px 1px 0 #000; }
+.viewer-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 16px; }
+.viewer-tools .muted { margin-left: auto; font-size: 12px; }
+.layer-field { display: flex; align-items: center; gap: 8px; color: var(--soft); }
+.layer-field input { width: 160px; accent-color: var(--gold); }
+.layer-field output { min-width: 64px; color: var(--muted); font-size: 12px; }
+.viewer-tools .btn[aria-pressed="true"] { color: var(--gold); }
+
+.share-card-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.share-card-row .form-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.visibility-field select {
+  height: 30px;
+  padding: 0 8px;
+  background: var(--card-2);
+  border: 2px solid var(--edge);
+  color: var(--text);
+  font: inherit;
+}
+
+.theme-search { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+.theme-search .btn { flex: none; }
+.theme-search input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  background: var(--card-2);
+  border: 2px solid var(--edge);
+  color: var(--text);
+  font: inherit;
+}
+.theme-search input:focus { outline: 2px solid var(--gold); outline-offset: -2px; }
+
+.build-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.build-grid.small { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); margin-top: 10px; }
+
+.build-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 2px solid var(--edge);
+  color: var(--text);
+  text-decoration: none;
+}
+.build-card:hover, .build-card:focus-visible { border-color: var(--gold); color: var(--text); }
+.build-card-text { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px 10px; min-width: 0; }
+.build-card-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.build-card-text .muted { font-size: 12px; }
+.build-owner { display: flex; align-items: center; gap: 6px; color: var(--soft); }
+.build-owner img { image-rendering: pixelated; }
+
+.build-thumb { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; background: var(--bg); }
+.build-thumb.mini { width: 96px; flex: none; border: 2px solid var(--edge); }
+.build-thumb.thumb-failed { background: repeating-linear-gradient(45deg, var(--bg) 0 8px, var(--card-2) 8px 16px); }
+
+.my-builds { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.my-builds li { display: flex; align-items: center; gap: 12px; }
+.my-build-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.my-build-text .muted { font-size: 12px; }
+
+.check-field { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; color: var(--text); cursor: pointer; }
+.check-field input { width: 18px; height: 18px; accent-color: var(--pink); }
+
+@media (max-width: 640px) {
+  .my-builds li { flex-wrap: wrap; }
+  .viewer-tools .muted { margin-left: 0; }
+  .layer-field input { width: 120px; }
+}
