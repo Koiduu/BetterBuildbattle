@@ -1,6 +1,7 @@
 import { pool } from "../db/pool";
 import { redis } from "../db/redis";
 import { rebuildBoards } from "../services/boards";
+import { rebuildCrewBoards } from "../services/crews";
 
 /** Daily: record account holders' positions in the global ranking. */
 export async function snapshotRanks() {
@@ -30,6 +31,7 @@ export async function rebuildLeaderboard() {
   }
   if (r.rows.length) await redis.rename(tmp, "lb:bb_score");
   await rebuildBoards();
+  await rebuildCrewBoards();
 }
 
 /** Run `fn` every day at hh:mm UTC. */

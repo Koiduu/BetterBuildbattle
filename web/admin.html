@@ -194,6 +194,81 @@ async function lobbiesSection(el) {
   }
 }
 
+/** Crews: open reports first, then every crew. Rename or disband one. */
+async function crewsSection(el) {
+  const send = async (method, path, body) => {
+    const res = await fetch("/bb/v1" + path, {
+      method, headers: { "x-admin-token": token, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined,
+    });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(out.error || "HTTP " + res.status);
+    return out;
+  };
+  const draw = async (q = "") => {
+    let crews, reports;
+    try {
+      [crews, reports] = await Promise.all([get("/admin/crews?q=" + encodeURIComponent(q)), get("/admin/crew-reports")]);
+    } catch { el.innerHTML = `<p class="empty">Couldn't load crews.</p>`; return; }
+    const open = reports.filter((r) => r.status === "new");
+    el.innerHTML = `
+      <div class="card-head"><div><h2>Crews</h2>
+        <p class="sub">${num(crews.length)} crew${crews.length === 1 ? "" : "s"}${q ? ` matching "${esc(q)}"` : ""}, ${num(open.length)} open report${open.length === 1 ? "" : "s"}. Names, tags and descriptions already pass the word filter; reports catch the rest.</p></div>
+        <form class="login" id="crew-q" style="max-width:340px"><input placeholder="Find a crew by name or tag" value="${esc(q)}" maxlength="24"><button class="btn" type="submit">Find</button></form></div>
+      ${open.length ? `
+      <h2 class="minor" style="margin:6px 0 8px">Open reports</h2>
+      <div class="table-scroll"><table>
+        <thead><tr><th>When</th><th>Crew</th><th>Reported by</th><th>Reason</th><th></th></tr></thead>
+        <tbody>${open.map((r) => `
+          <tr class="static">
+            <td>${esc(when(r.created_at))}</td>
+            <td><b>[${esc(r.tag)}] ${esc(r.name)}</b>${r.description ? `<br><span class="muted">${esc(r.description)}</span>` : ""}</td>
+            <td>${esc(r.reporter ?? "–")}</td><td>${esc(r.reason)}</td>
+            <td class="right"><button class="btn small" data-dismiss="${r.id}">Dismiss</button></td>
+          </tr>`).join("")}</tbody>
+      </table></div>` : ""}
+      ${crews.length ? `
+      <div class="table-scroll" style="margin-top:12px"><table>
+        <thead><tr><th>Crew</th><th>Owner</th><th class="right">Members</th><th class="right">Reports</th><th>Started</th><th></th></tr></thead>
+        <tbody>${crews.map((c) => `
+          <tr class="static">
+            <td><a href="/crew/${esc(c.tag)}" target="_blank" rel="noopener"><b>[${esc(c.tag)}] ${esc(c.name)}</b></a>${c.description ? `<br><span class="muted">${esc(c.description)}</span>` : ""}</td>
+            <td>${esc(c.owner ?? "–")}</td><td class="right">${num(c.members)}</td>
+            <td class="right">${c.open_reports ? `<b style="color:#ff8a8a">${num(c.open_reports)}</b>` : "0"}</td>
+            <td>${esc(when(c.created_at))}</td>
+            <td class="right" style="white-space:nowrap">
+              <button class="btn small" data-rename="${c.id}" data-name="${esc(c.name)}" data-tag="${esc(c.tag)}">Rename</button>
+              <button class="btn small" data-clear="${c.id}">Clear text</button>
+              <button class="btn small danger" data-disband="${c.id}" data-label="[${esc(c.tag)}] ${esc(c.name)}">Disband</button>
+            </td>
+          </tr>`).join("")}</tbody>
+      </table></div>` : `<p class="empty">No crews${q ? " match that" : " yet"}.</p>`}`;
+    el.querySelector("#crew-q").addEventListener("submit", (e) => { e.preventDefault(); draw(e.target.querySelector("input").value.trim()); });
+    el.onclick = async (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      try {
+        if (b.dataset.dismiss) await send("POST", `/admin/crew-reports/${b.dataset.dismiss}/status`, { status: "dismissed" });
+        else if (b.dataset.clear) { if (!confirm("Clear this crew's description?")) return; await send("POST", `/admin/crews/${b.dataset.clear}/rename`, { description: "" }); }
+        else if (b.dataset.rename) {
+          const name = prompt("New crew name", b.dataset.name);
+          if (name === null) return;
+          const tag = prompt("New tag (2-5 letters or digits)", b.dataset.tag);
+          if (tag === null) return;
+          const body = {};
+          if (name.trim() !== b.dataset.name) body.name = name;
+          if (tag.trim().toUpperCase() !== b.dataset.tag) body.tag = tag;
+          await send("POST", `/admin/crews/${b.dataset.rename}/rename`, body);
+        } else if (b.dataset.disband) {
+          if (!confirm(`Disband ${b.dataset.label} for everyone? Its members become crewless. This can't be undone.`)) return;
+          await send("DELETE", `/admin/crews/${b.dataset.disband}`);
+        } else return;
+        draw(q);
+      } catch (err) { alert("That didn't work: " + err.message); }
+    };
+  };
+  draw();
+}
+
 /** Bug reports from /bb report. Loaded after the votes so a slow list doesn't hold them up. */
 async function reportsSection(el) {
   let reports;
@@ -361,12 +436,14 @@ async function overview() {
     <section class="card" id="plans"><div class="loading" style="height:120px"></div></section>
     <section class="card" id="modusers"><div class="loading" style="height:120px"></div></section>
     <section class="card" id="reports"><div class="loading" style="height:120px"></div></section>
-    <section class="card" id="lobbies"><div class="loading" style="height:120px"></div></section>`;
+    <section class="card" id="lobbies"><div class="loading" style="height:120px"></div></section>
+    <section class="card" id="crews"><div class="loading" style="height:120px"></div></section>`;
   lobbiesSection(document.getElementById("lobbies"));
   headsSection(document.getElementById("heads"));
   planSection(document.getElementById("plans"));
   modUsersSection(document.getElementById("modusers"));
   reportsSection(document.getElementById("reports"));
+  crewsSection(document.getElementById("crews"));
   document.getElementById("lock").addEventListener("click", () => {
     token = "";
     try { localStorage.removeItem("bb_admin"); } catch {}
