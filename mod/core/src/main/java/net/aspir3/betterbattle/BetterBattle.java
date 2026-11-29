@@ -569,6 +569,34 @@ public final class BetterBattle {
         return voiceProblem;
     }
 
+    /** /bb crew */
+    public void crew() {
+        if (sync == null) {
+            platform.chat("\u00a7d\u00a7lBetter Battle \u00a78\u00bb \u00a77Join Hypixel first, then run \u00a7b/bb crew\u00a77 again.");
+            return;
+        }
+        sync.crew();
+    }
+
+    /** The player's crew tag with its colour code (e.g. "[ASP]" in aqua) from the last check, or null. */
+    public String crewTag() {
+        try {
+            return db == null ? null : net.aspir3.betterbattle.pages.CrewText.safeTag(db.getMeta("crew_tag", null));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private void saveCrewTag(String chat) {
+        LocalDatabase d = db;
+        if (d == null) return;
+        try {
+            d.setMeta("crew_tag", chat == null ? "" : chat);
+        } catch (Exception e) {
+            debug("crew tag: " + e);
+        }
+    }
+
     /** /bb help. headsAndBanners: the Fabric build has the Head Database and round screenshots; Forge doesn't. */
     public List<String> helpLines(boolean headsAndBanners) {
         List<String> out = new ArrayList<String>();
@@ -578,6 +606,7 @@ public final class BetterBattle {
         out.add("\u00a7b/bb rank \u00a77Where you stand today, this week, this month and all time");
         out.add("\u00a7b/bb compare <name> \u00a77You next to another player");
         out.add("\u00a7b/bb voice [names] \u00a77Discord voice with your teammate or party. \u00a7b/bb voice leave \u00a77to leave");
+        out.add("\u00a7b/bb crew \u00a77Your crew: members, stats and this week's crew challenge");
         if (headsAndBanners) out.add("\u00a7b/bb shots \u00a77Your round screenshots, kept for 15 days");
         out.add("\u00a7b/bb achievements \u00a77Your achievements and goals");
         out.add("\u00a7b/bb recap \u00a77Your last game in full");
@@ -902,9 +931,14 @@ public final class BetterBattle {
             });
         }
 
+        public void crewTag(String chat) {
+            saveCrewTag(chat);
+        }
+
         public void bootstrapped(ApiClient.Bootstrap b) {
             LocalDatabase d = db;
             if (d == null) return;
+            saveCrewTag(b.crew == null ? null : b.crew.chat);
             try {
                 if (b.weeklyChallenges != null && !b.weeklyChallenges.isEmpty()) saveWeekly(d, b.weeklyChallenges, b.weekEndsAt);
                 if (b.worldRecords != null) {

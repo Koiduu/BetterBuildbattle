@@ -17,6 +17,8 @@ import { headRoutes } from "./routes/heads";
 import { startSkinUploader } from "./jobs/skinUploader";
 import { lfgRoutes } from "./routes/lfg";
 import { pingRoutes } from "./routes/pings";
+import { crewRoutes } from "./routes/crews";
+import { pickCrewWeekly } from "./services/crews";
 import { ensureBoards } from "./services/boards";
 import { seedCatalog, catalog } from "./services/achievementEngine";
 import { runCrawler, crawlLeaderboards, checkKey } from "./jobs/crawler";
@@ -41,6 +43,7 @@ voiceRoutes(api);
 headRoutes(api);
 lfgRoutes(api);
 pingRoutes(api);
+crewRoutes(api);
 downloadRoutes(api, downloads);
 api.get("/health", async () => {
   await pool.query("SELECT 1");
@@ -86,6 +89,7 @@ await waitForDatabase();
 await migrate();
 await seedCatalog();
 await pickWeekly();
+await pickCrewWeekly();
 await ensureBoards().catch((e) => console.error("Couldn't build the leaderboards", e));
 
 const server = createServer([api, downloads], {
@@ -128,4 +132,5 @@ if (process.env.NO_JOBS !== "1") {
   daily(0, 5, snapshotRanks);
   daily(3, 0, rebuildLeaderboard);
   daily(0, 1, pickWeekly);
+  daily(0, 1, pickCrewWeekly);
 }

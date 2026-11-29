@@ -41,6 +41,9 @@ public final class SyncService {
         /** Guess the Build: private hints about players whose guesses were just uploaded. Sync thread. */
         default void gtbFlags(List<ApiClient.GtbFlag> flags) {
         }
+        /** The player's crew tag with its colour code, or null when they aren't in a crew. */
+        default void crewTag(String chat) {
+        }
         /**
          * Where this player's voice group stands. changed: the player pressed something, or the group just
          * became ready or closed, so it is worth a chat line. A quiet refresh (the Voice screen opening) is false.
@@ -213,6 +216,24 @@ public final class SyncService {
                     listener.manualResult(false, "This stats server can't show ranks yet.");
                 } catch (Exception e) {
                     listener.manualResult(false, "Couldn't get your rank: " + explain(e));
+                }
+            }
+        });
+    }
+
+    /** /bb crew: a summary of the player's crew. */
+    public void crew() {
+        exec.execute(new Runnable() {
+            public void run() {
+                try {
+                    ensureToken();
+                    ApiClient.Crew c = api.crew();
+                    listener.crewTag(c == null ? null : c.chat);
+                    listener.lines(net.aspir3.betterbattle.pages.CrewText.crew(c));
+                } catch (UnsupportedOperationException e) {
+                    listener.manualResult(false, "This stats server doesn't have crews yet.");
+                } catch (Exception e) {
+                    listener.manualResult(false, "Couldn't get your crew: " + explain(e));
                 }
             }
         });

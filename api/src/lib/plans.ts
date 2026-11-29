@@ -22,6 +22,7 @@ export const FEATURES = {
   featuredAchievement: "architect",
   vanity: "architect",               // battle.aspir3.net/<name>
   leaderboardPositions: "architect", // where you stand on every Build Battle leaderboard
+  crewBanner: "architect",           // a banner on your crew's page (crews themselves are free for everyone)
   // Master Builder
   themeAnalytics: "master",
   spbAnalysis: "master",
@@ -74,6 +75,7 @@ export const PERKS: Record<Plan, string[]> = {
     "Your own link: battle.aspir3.net/yourname",
     "Your position on every Build Battle leaderboard, on the site and with /leaderboards",
     "Up to 20 custom heads",
+    "A banner on the page of the crew you own (crews are free for everyone)",
   ],
   master: [
     "Everything in Architect",
