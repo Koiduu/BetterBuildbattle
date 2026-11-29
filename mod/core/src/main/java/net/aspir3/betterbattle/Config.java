@@ -50,6 +50,8 @@ public final class Config {
     public boolean roundScreenshots = true;
     /** Save the blocks of your own plot when building ends and upload them, so the website can show it in 3D. */
     public boolean saveReplays = true;
+    /** The dark, pink-accented look of battle.aspir3.net: a resource pack built into the mod, plus the mod's own screens. */
+    public boolean uiTheme = true;
     /** Pop-ups when someone asks to join your lobby, the host answers you, or a lobby slot frees up. */
     public boolean lobbyNotifications = true;
     /** For slower PCs: far fewer heads drawn at once in the Head Database, which is the heaviest screen. */
@@ -65,6 +67,11 @@ public final class Config {
     public static final class Toggle {
         public final String label, help;
         private final java.lang.reflect.Field field;
+
+        /** True for the toggle that switches this Config field. */
+        public boolean is(String fieldName) {
+            return field.getName().equals(fieldName);
+        }
 
         Toggle(String fieldName, String label, String help) {
             try {
@@ -95,6 +102,7 @@ public final class Config {
 
     /** Everything the Settings screen lets you switch, in order. */
     public static final java.util.List<Toggle> TOGGLES = java.util.Collections.unmodifiableList(java.util.Arrays.asList(
+        new Toggle("uiTheme", "Better Battle look", "Dark menus in the colours of battle.aspir3.net (reloads textures)"),
         new Toggle("lowEndMode", "Low-end mode", "Fewer heads on screen at once in the Head Database, for slower PCs"),
         new Toggle("roundScreenshots", "Round screenshots", "Save a picture of your build each round, kept for 15 days (/bb shots)"),
         new Toggle("saveReplays", "Save 3D replays of my builds", "Upload your own plot after each round for the website's 3D view. Private unless you share it"),
