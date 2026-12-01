@@ -31,6 +31,8 @@ public final class MatchRecord {
     public transient int gtbRounds;
     public transient int gtbCorrect;
     public transient Integer gtbFastestGuessMs;
+    /** A Hypixel private game: Hypixel doesn't count it, so neither does Better Battle (not saved or synced). */
+    public transient boolean privateGame;
 
     // Filled in by the loader adapter while the build is going on
     public String mcVersion;                 // "26.3" or "1.8.9"

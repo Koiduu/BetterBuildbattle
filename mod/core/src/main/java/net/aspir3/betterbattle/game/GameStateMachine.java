@@ -179,6 +179,8 @@ public final class GameStateMachine {
                 gtbDate = server[0];
                 gtbServer = server[1];
                 gtbGuesses.onServer(gtbDate, gtbServer);
+                // On another server now: a private-game line from the last one no longer applies
+                if (privateHint && privateHintServer != null && !privateHintServer.equals(gtbServer)) privateHint = false;
             }
             String[] standing = parser.sidebarGroups("GTB_STANDING", line);   // "2. Cool_Ghost: 18"
             if (standing != null) standings.add(standing);
@@ -370,8 +372,38 @@ public final class GameStateMachine {
         gtbGuesses.onRoundStart(builder, gtbRoundStartedAt);
     }
 
+    // ---- private games
+    // Hypixel announces only the party leader's toggle ("Koidu enabled Private Game"), before the game, and
+    // only to who's in the party then. So the toggle is remembered until it's turned off or the party ends,
+    // and any game line naming a private game marks the game too, whoever turned it on.
+
+    private boolean privateParty;
+    // A private-game line seen in this game's lobby. The scoreboard blanks (and the tracker resets) between
+    // the lobby and the game, so it's kept until the game ends or the player moves to another server.
+    private boolean privateHint;
+    private String privateHintServer;
+
+    public void setPrivateParty(boolean on) {
+        privateParty = on;
+        if (on && current != null) current.privateGame = true;
+    }
+
+    /** A game line saying this is a private game. Ignored outside a game. */
+    public void onPrivateGameHint() {
+        if (state == State.IDLE) return;
+        privateHint = true;
+        privateHintServer = gtbServer;
+        if (current != null) current.privateGame = true;
+    }
+
+    /** True if the game being played (or about to start) is a private game. */
+    public boolean privateGame() {
+        return current != null ? current.privateGame : (privateParty && state != State.IDLE) || privateHint;
+    }
+
     private void startBuilding(String theme) {
         current = new MatchRecord();
+        current.privateGame = privateParty || privateHint;
         current.mode = mode == null ? "solo" : mode;
         current.mcVersion = mcVersion;
         current.theme = theme;
@@ -471,6 +503,7 @@ public final class GameStateMachine {
             return;
         }
         MatchRecord done = current;
+        privateHint = false;   // this game is over; the party's setting (privateParty) carries on
         done.playedAt = System.currentTimeMillis();
         done.durationSec = (int) ((done.playedAt - startedAt) / 1000L);
         done.players = players;
