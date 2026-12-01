@@ -263,6 +263,7 @@ public final class BetterBattle {
 
     public void onLeave() {
         if (rejoining) return;
+        flushClicks(true);
         // Hypixel moves you between servers all the time; keep a game that was cut short.
         if (game != null) game.leave();
         // Close the database only after the sync thread is done with it
@@ -393,8 +394,28 @@ public final class BetterBattle {
     }
 
     /** Sidebar title and lines, top to bottom. Call it often; nothing happens unless something changed. */
+    // ---- click rate (kept out of the UI; runs go to the server, see game/ClickWatch.java)
+
+    private final net.aspir3.betterbattle.game.ClickWatch clickWatch = new net.aspir3.betterbattle.game.ClickWatch();
+    private long lastClickFlush;
+
+    /** The player clicked a block (place or break) in a game. */
+    public void onOwnClick() {
+        if (game == null) return;
+        clickWatch.click(System.nanoTime() / 1_000_000L, System.currentTimeMillis(), game.mode());
+    }
+
+    private void flushClicks(boolean force) {
+        long now = System.nanoTime() / 1_000_000L;
+        if (!force && now - lastClickFlush < 2000) return;
+        lastClickFlush = now;
+        List<net.aspir3.betterbattle.game.ClickWatch.Run> runs = clickWatch.take(now, System.currentTimeMillis());
+        if (!runs.isEmpty() && sync != null) sync.addCpsRuns(runs);
+    }
+
     public void onSidebar(String title, List<String> lines) {
         if (game == null) return;
+        flushClicks(false);
         announceUpdate();
         List<String> cleaned = new ArrayList<String>();
         for (String line : lines) cleaned.add(ChatParser.cleanSidebar(line));
@@ -745,6 +766,7 @@ public final class BetterBattle {
     private final class GameListener implements GameStateMachine.Listener {
         public void onStateChanged(GameStateMachine.State state) {
             debug("state: " + state);
+            flushClicks(true);
             GameStateMachine.State before = lastState;
             lastState = state;
             // Building time just ran out. The player is usually still mid-build with the camera against a

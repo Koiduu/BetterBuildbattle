@@ -73,6 +73,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
@@ -148,12 +149,14 @@ public final class BetterBattleFabric implements ClientModInitializer, Platform 
         });
 
         UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+            if (level.isClientSide() && core.active() && hand == InteractionHand.MAIN_HAND) core.onOwnClick();
             if (level.isClientSide() && core.active()) onUseBlock(player.getItemInHand(hand), level, hit);
             return InteractionResult.PASS;
         });
 
         // Left-clicking a block breaks it. Measure Twice and Speed Builders precision count these.
         AttackBlockCallback.EVENT.register((player, level, hand, pos, direction) -> {
+            if (level.isClientSide() && core.active()) core.onOwnClick();
             if (level.isClientSide() && core.active() && !level.getBlockState(pos).isAir()) core.game().onOwnBlockBroken();
             return InteractionResult.PASS;
         });
