@@ -1,0 +1,8 @@
+tick-1.wav ... tick-8.wav
+
+Cut from "UI Picker Wheel Ticks" by Chisper (https://pixabay.com/users/chisper-12235647/),
+https://pixabay.com/sound-effects/ui-picker-wheel-ticks-634806/
+Used under the Pixabay Content License (https://pixabay.com/service/license-summary/):
+free to use and modify, no attribution required; the original file may not be redistributed on its own.
+
+Each clip is one tick, trimmed to under 50 ms, pitched to its own note and turned down for the site's top menu.

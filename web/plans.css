@@ -31,10 +31,29 @@
 .perk-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .style-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 20px; margin-top: 8px; }
 .field-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-.swatches { display: flex; flex-wrap: wrap; gap: 4px; }
-.swatch { width: 28px; height: 28px; border: 2px solid var(--edge); background: var(--card-2); color: var(--muted); cursor: pointer; padding: 0; font-size: 12px; }
-.swatches.wide .swatch { width: 44px; }
-.swatch.on { outline: 2px solid #fff; outline-offset: 1px; }
+/* Profile style swatches. Selected: a white frame and a small check in the corner, like a ticked slot.
+   Hover: a grey frame, so the pointer never looks like a second choice. */
+.style-grid .swatches { display: flex; flex-wrap: wrap; gap: 7px; padding: 3px; }
+.style-grid .swatch {
+  position: relative;
+  width: 28px; height: 28px; padding: 0;
+  border: 2px solid var(--edge);
+  background: var(--card-2); background-clip: padding-box;
+  color: var(--muted); font-size: 12px; line-height: 1;
+  cursor: pointer;
+}
+.style-grid .swatches.wide .swatch { width: 44px; }
+.style-grid .swatch:hover { outline: 2px solid #6f6f6f; outline-offset: 1px; }
+.style-grid .swatch.on { outline: 2px solid #fff; outline-offset: 1px; }
+.style-grid .swatch.on::after {
+  content: "";
+  position: absolute; right: -5px; bottom: -5px;
+  width: 10px; height: 10px;
+  background: #fff no-repeat center / 6px 6px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 6' shape-rendering='crispEdges'%3E%3Cpath d='M5 1h1v1H5zM4 2h1v1H4zM0 3h1v1H0zM3 3h1v1H3zM1 4h2v1H1z' fill='%23000'/%3E%3C/svg%3E");
+  border: 1px solid #000;
+}
+.style-grid .swatch:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 #style-editor select { width: 100%; }
 select { background: var(--card-2); color: var(--text); border: 2px solid var(--edge); padding: 5px 8px; font: inherit; }
 .inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

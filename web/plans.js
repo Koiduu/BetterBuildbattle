@@ -4,6 +4,7 @@
 import { app, esc, num, percent, avatar, get, go, request, me, meReady, loadMe, API, MODES, ordinal } from "./app.js";
 import { ACCENTS, BANNERS, CARD_THEMES } from "./style-options.js";
 import { announceFeedback, clearFeedback, confirmFeedback, feedbackLabel } from "./button-feedback.js";
+import { pageSkeleton } from "./skeleton.js";
 
 const NAMES = { free: "Builder", architect: "Architect", master: "Master Builder" };
 const RANK = { free: 0, architect: 1, master: 2 };
@@ -71,7 +72,7 @@ async function openPortal(button) {
 
 export async function plansPage() {
   document.title = "Plans · Better Battle";
-  app.innerHTML = `<div class="loading" style="height:480px"></div>`;
+  app.innerHTML = pageSkeleton();
   const [data] = await Promise.all([get("/billing/plans"), meReady]);
   const current = myPlan();
   const action = (p) => {
@@ -339,7 +340,7 @@ async function gated(plan, title, pitch, load) {
     app.innerHTML = `<section class="card"><h2>${esc(title)}</h2>${upsell(plan, title, pitch)}</section>`;
     return null;
   }
-  app.innerHTML = `<div class="loading" style="height:420px"></div>`;
+  app.innerHTML = pageSkeleton();
   try {
     return await load();
   } catch (err) {
@@ -589,7 +590,7 @@ export async function groupPage(slug) {
   document.title = "Private leaderboard · Better Battle";
   await meReady;
   if (!me) return go("/login");
-  app.innerHTML = `<div class="loading" style="height:420px"></div>`;
+  app.innerHTML = pageSkeleton();
   let g;
   try {
     g = await get("/groups/" + encodeURIComponent(slug));

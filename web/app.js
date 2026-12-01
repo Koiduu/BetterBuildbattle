@@ -6,9 +6,10 @@ import {
   plansPage, insightsPage, wrappedPage, groupsPage, groupPage, resolveVanity, renderPlanCard, supporterChip,
   supporterMark, decorateProfile, featuredAchievement, positionsSection, loadPositions, boardPicker, boardTable,
 } from "./plans.js";
-import { profileSkeleton, leaderboardSkeleton, reveal, tally, watchReveals } from "./skeleton.js";
+import { profileSkeleton, leaderboardSkeleton, pageSkeleton, reveal, tally, watchReveals } from "./skeleton.js";
 import { updateLaunchScreen } from "./launch.js";
 import { elasticPage, stageAtViewport } from "./motion.js";
+import { navSounds } from "./nav-sounds.js";
 import { announceFeedback, clearFeedback, confirmFeedback, feedbackLabel } from "./button-feedback.js";
 import { buildPage, themesPage, themePage, profileBuildsSection, loadProfileBuilds, accountBuildsSections, setUpAccountBuilds } from "./builds.js";
 import { headsPage } from "./heads.js";
@@ -18,6 +19,7 @@ const API = "/bb/v1";
 const app = document.getElementById("app");
 watchReveals(app);
 elasticPage();
+navSounds();
 const SUPPORT = { email: null, discord: "https://discord.gg/zgQcwWpkrq" };
 let flashNotice = null;
 let accountNotice = null;
@@ -139,11 +141,17 @@ async function render() {
   updateLaunchScreen();
 
   app.onclick = null;   // pages that listen on the whole page set this; it must not outlive them
+  // Every page unfolds top to bottom as it lands (style.css, #app.page-enter). A page that has to wait for
+  // something before drawing shows this generic placeholder meanwhile instead of the previous page; pages
+  // that draw straight away replace it before the browser paints, and pages with their own shape swap theirs in.
+  app.classList.add("page-enter");
+  app.innerHTML = pageSkeleton();
 
   if (!route) {
     // A supporter's own link, e.g. /koidu
     const name = await resolveVanity(location.pathname);
     if (name) return profilePage(name);
+    document.title = "Page not found · Better Battle";
     app.innerHTML = `<div class="card empty">Page not found. <a href="/" data-link>Back to home</a></div>`;
     return;
   }
@@ -159,6 +167,8 @@ document.addEventListener("click", (e) => {
   const link = e.target.closest("a[data-link]");
   if (!link || e.metaKey || e.ctrlKey || e.shiftKey) return;
   e.preventDefault();
+  // A mouse click shouldn't leave a focus frame on the nav; keyboard users (detail 0) keep it.
+  if (e.detail > 0 && link.closest(".pills")) link.blur();
   go(link.getAttribute("href"));
 });
 

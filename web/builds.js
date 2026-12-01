@@ -3,6 +3,7 @@
 // Kept apart from app.js so the two can change independently; app.js imports these.
 import { app, esc, num, percent, ordinal, avatar, get, request, go, API, MODES } from "./app.js";
 import { loadReplay, mountViewer, drawThumbnail } from "./replay.js";
+import { pageSkeleton } from "./skeleton.js";
 
 const VISIBILITY = {
   private: { label: "Private", help: "Only you can see it" },
@@ -69,7 +70,7 @@ function buildCard(b, { showOwner = true, showTheme = false } = {}) {
 
 export async function buildPage(id) {
   document.title = "Build · Better Battle";
-  app.innerHTML = `<div class="loading" style="height:520px"></div>`;
+  app.innerHTML = pageSkeleton();
   let b;
   try {
     b = await get("/replays/" + encodeURIComponent(id));
@@ -263,7 +264,7 @@ export async function themesPage() {
 export async function themePage(key) {
   const decoded = decodeURIComponent(key);
   document.title = "Theme · Better Battle";
-  app.innerHTML = `<div class="loading" style="height:420px"></div>`;
+  app.innerHTML = pageSkeleton();
   let t;
   try {
     t = await get("/themes/" + encodeURIComponent(decoded));

@@ -70,9 +70,10 @@
 
 .colours { display: flex; gap: 10px; align-items: center; }
 .colour-now input { width: 44px; height: 44px; padding: 0; background: none; border: 2px solid var(--edge); cursor: pointer; }
-.swatches { display: grid; grid-template-columns: repeat(12, 22px); gap: 3px; }
-.swatch { width: 22px; height: 22px; padding: 0; border: 2px solid var(--edge); cursor: pointer; }
-.swatch:hover { outline: 2px solid #fff; }
+/* Scoped to the painter: the Account page's Profile style swatches share the class names (plans.css). */
+.colours .swatches { display: grid; grid-template-columns: repeat(12, 22px); gap: 3px; }
+.colours .swatch { width: 22px; height: 22px; padding: 0; border: 2px solid var(--edge); cursor: pointer; }
+.colours .swatch:hover { outline: 2px solid #fff; }
 
 .preview {
   display: grid;

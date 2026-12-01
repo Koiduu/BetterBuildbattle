@@ -93,6 +93,63 @@ export function listSkeleton(rows = 4, label = "Loading") {
   return busy(label, `<div class="sk-list">${items}</div>`);
 }
 
+const rowsOf = (rows, offset = 0) => Array.from({ length: rows }, (_, k) => {
+  const i = k + offset;
+  return `
+    <div class="sk-row">
+      ${bar(24, 24, "sk-head")}
+      <span class="sk-row-text">${bar(NAME_W[i % NAME_W.length] + 40, 13)}${bar(NUM_W[i % NUM_W.length] + 30, 10)}</span>
+      ${bar(NUM_W[(i + 2) % NUM_W.length], 13)}
+    </div>`;
+}).join("");
+
+const cardSkeleton = (heading, rows, i = 0) => `
+  <section class="card">
+    <div>${heading ? `<h2>${heading}</h2>` : bar(150 + (i % 3) * 40, 20)}${bar(200 + (i % 2) * 60, 11, "sk-note")}</div>
+    <div class="sk-list">${rowsOf(rows, i * 3)}</div>
+  </section>`;
+
+/**
+ * A whole page for anything without a dedicated shape: the page heading (real text when it never changes)
+ * and a few cards of rows. Each part unfolds top to bottom with the page (#app.page-enter in style.css).
+ */
+export function pageSkeleton(title = "", { cards = 2, rows = 4, label = "Loading" } = {}) {
+  return busy(label, `
+    <section class="intro">
+      ${title ? `<h1>${title}</h1>` : bar(260, 40)}
+      ${bar("min(560px, 100%)", 13)}${bar("min(380px, 80%)", 13)}
+    </section>
+    <div class="stack">${Array.from({ length: cards }, (_, i) => cardSkeleton("", rows, i)).join("")}</div>`);
+}
+
+/** The Crews page: intro, this week's challenge and join cards, then the crew leaderboard. */
+export function crewsSkeleton() {
+  const body = Array.from({ length: 8 }, (_, i) => `
+    <tr>
+      <td>${bar(18 + (i % 3) * 6, 14)}</td>
+      <td><span class="player">${bar(44, 14)}${bar(NAME_W[i % NAME_W.length], 14)}</span></td>
+      <td class="right">${bar(20, 14)}</td>
+      <td class="right">${bar(NUM_W[i % NUM_W.length], 14)}</td>
+    </tr>`).join("");
+  return busy("Loading crews", `
+    <section class="intro">
+      <h1>Crews</h1>
+      ${bar("min(560px, 100%)", 13)}${bar("min(420px, 80%)", 13)}
+    </section>
+    <div class="cols even">
+      <section class="card"><h2>This week's crew challenge</h2>${bar(240, 18)}${bar("90%", 11, "sk-note")}</section>
+      <section class="card">${bar(140, 20)}${bar("80%", 11, "sk-note")}${bar("100%", 36)}</section>
+    </div>
+    <section class="card">
+      <div class="card-head"><div><h2>Crew leaderboard</h2>${bar(180, 11, "sk-note")}</div>
+        <div class="toggle">${[52, 76, 44, 58].map((w) => bar(w, 30)).join("")}</div></div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>#</th><th>Crew</th><th class="right">Members</th><th class="right">Score</th></tr></thead>
+        <tbody>${body}</tbody>
+      </table></div>
+    </section>`);
+}
+
 /** A plain block for anything without a dedicated shape. Same size the old placeholder had. */
 export function blockSkeleton(height, label = "Loading") {
   return busy(label, `<div class="sk-block" style="height:${height}px"></div>`);
@@ -127,6 +184,8 @@ function clearMorphs(generation) {
 
 /** Run update(), which swaps a skeleton for content. Resolves once the new DOM is in place. */
 export async function reveal(update, container) {
+  // The morph is this page's entrance; the section unfold (style.css, #app.page-enter) would fight it.
+  document.getElementById("app")?.classList.remove("page-enter");
   if (calm()) return update();
   if (!document.startViewTransition) {
     update();

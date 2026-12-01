@@ -10,3 +10,12 @@ export interface CardData {
   supporter?: string | null;
 }
 export function drawCard(g: unknown, data: CardData, face: unknown, fonts: { display: string; body: string }, theme?: Partial<import("./style-options.js").CardTheme>): void;
+export interface PageCardData {
+  kicker: string;
+  title: string;
+  text?: string;
+  stats?: [string, string | number][];
+  accent?: string;
+  url: string;
+}
+export function drawPageCard(g: unknown, data: PageCardData, fonts: { display: string; body: string }): void;
