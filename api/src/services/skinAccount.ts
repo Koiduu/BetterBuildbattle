@@ -23,6 +23,19 @@ export function skinConfigured() {
   return !!process.env.SKIN_MS_CLIENT_ID && (process.env.SKIN_TOKEN_KEY ?? "").length >= 16;
 }
 
+/**
+ * Whether players can send heads in: the skin account is configured and signed in (or seeded with
+ * SKIN_MS_REFRESH_TOKEN). Until then (Mojang has to approve the Azure app first) approved heads could never be
+ * uploaded, so the website shows "coming soon" instead of the painter. Opens by itself after `bb skin-login`.
+ */
+export async function headPainterOpen(): Promise<boolean> {
+  if (!skinConfigured()) return false;
+  if (process.env.SKIN_MS_REFRESH_TOKEN) return true;
+  const r = await pool.query("SELECT 1 FROM skin_account WHERE id = 1 AND refresh_token_enc IS NOT NULL")
+    .catch(() => ({ rowCount: 0 }));
+  return !!r.rowCount;
+}
+
 // ---- refresh token storage (AES-256-GCM, key derived from SKIN_TOKEN_KEY)
 
 function key() {
