@@ -1,6 +1,6 @@
 {
   "_note": "Solo, Teams, Pro, Guess the Build and Speed Builders lines are taken from real Hypixel games (Nov 2026); the GUESS THE BUILD title is assumed. Lines are matched after trimming spaces and removing colour codes. To check wording: run /bb debug, play, and read config/betterbattle/debug.log.",
-  "version": 7,
+  "version": 8,
   "title": "BUILD BATTLE",
   "modes": {
     "solo": "solo",
@@ -44,7 +44,12 @@
     "PODIUM": "^(\\d+)(?:st|nd|rd|th) - ([\\d,.]+)$",
     "NICK_ON": "^You are currently (?:NICKED|nicked)",
     "NICK_SET": "^You are now nicked as ([A-Za-z0-9_]{1,16})!?$",
-    "NICK_RESET": "^Your nick has been reset!?$"
+    "NICK_RESET": "^Your nick has been reset!?$",
+    "_private": "Private games (Nov 2026 log): the party leader's toggle, the party ending, then any game line naming a private game. Lines with a colon are left out so player chat can't trigger it.",
+    "PRIVATE_GAME_ON": "^(?:\\[[^\\]]+\\] )?[A-Za-z0-9_]{1,16} enabled Private Games?!?$",
+    "PRIVATE_GAME_OFF": "^(?:\\[[^\\]]+\\] )?[A-Za-z0-9_]{1,16} disabled Private Games?!?$",
+    "PARTY_GONE": "^(?:You left the party\\.?|You have left the party\\.?|The party was disbanded\\b.*|You have been kicked from the party\\b.*|You are not (?:currently )?in a party\\.?|You have joined .+ party!?)$",
+    "PRIVATE_GAME_HINT": "(?i)^[^:]*\\bprivate games?\\b[^:]*$"
   },
   "titles": [
     "BUILD BATTLE",

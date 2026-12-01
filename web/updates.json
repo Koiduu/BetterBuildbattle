@@ -1,6 +1,68 @@
 {
   "updates": [
     {
+      "version": "0.3.0",
+      "date": "2026-12-01",
+      "title": "Crews, Lobbies and Voice",
+      "summary": "Team up in crews, find a group with lobbies, talk to your teammate over Discord, and see your builds in 3D. Plus a new look, 450 banners and your own painted heads.",
+      "sections": [
+        {
+          "heading": "Play together",
+          "items": [
+            "Crews: teams of up to 20 players with a short coloured tag like [ASP]. Make one on the site, invite friends with a link, and climb the crew leaderboards and weekly crew challenge. Your tag shows in the B menu, and /bb crew shows your crew",
+            "Lobbies: /bb lfg or Lobbies in the B menu. Browse groups looking for players, or host your own with a name, mode, size, region and an optional password. Accepting someone types /p invite for you to send; the mod never sends Hypixel commands itself",
+            "Voice chat: /bb voice <names> or Voice in the B menu makes a private Discord voice channel for you and the players you name. It's off until you turn it on under Account on the site, and only starts once everyone named has pressed Voice too",
+            "Teammate pings in Teams: hold G for a callout wheel, or press V to mark a block for your teammate. Only while building in Teams with a teammate, and never through Hypixel chat. Turn it off in Settings"
+          ]
+        },
+        {
+          "heading": "Builds",
+          "items": [
+            "3D replays: the mod saves your own plot when building ends, and you can spin it around in 3D on the site. Only your plot is saved, never anyone else's. Each build is private, unlisted or public, and you can turn saving off in Settings",
+            "Theme board on the site: see how other players built each theme, from their public builds",
+            "Round screenshots now wait until voting reaches your plot, instead of catching the camera against a block"
+          ]
+        },
+        {
+          "heading": "Heads and banners",
+          "items": [
+            "Paint your own heads on the site. Once approved they show under My heads in the Head Database (/bb heads on 1.8.9). 5 heads free, more with a plan",
+            "Banner Database: 450 designs in categories (flags, letters and numbers, symbols, patterns, nature, food, holidays, mobs and more) with search. Now on 1.8.9 too, with /bb banners"
+          ]
+        },
+        {
+          "heading": "The Better Battle look",
+          "items": [
+            "A built-in UI pack in the site's colours: dark panels, pink highlights and readable chest and inventory titles. Blocks, items and mobs are never changed, so your build looks the same to the voters",
+            "The B menu has a new stats card, and Settings is split into pages",
+            "Turn it all off with the Better Battle look setting"
+          ]
+        },
+        {
+          "heading": "Fair play",
+          "items": [
+            "Private games no longer count: no achievements, XP, stats or records, the same as on Hypixel",
+            "Guess the Build: the mod quietly notes guesses that come unusually fast. Only you see a mark, and [Report] just fills in /report for you to send. You can turn it off in Settings"
+          ]
+        },
+        {
+          "heading": "Fixes",
+          "items": [
+            "Feet on the Ground: dropping in at the start of Speed Builders no longer counts as flying",
+            "The Master title now starts at 50,000 score instead of 75,000",
+            "The Head Database's skin swap is gone. It was no longer used, and the mod no longer touches your Minecraft login to change skins"
+          ]
+        },
+        {
+          "heading": "On the site",
+          "items": [
+            "Smoother pages, clearer feedback when you save, and a few less clicks to get around",
+            "The Privacy page now says how AI was used to make Better Battle"
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.2.6",
       "date": "2026-11-26",
       "title": "Fixes and Fairer Records",

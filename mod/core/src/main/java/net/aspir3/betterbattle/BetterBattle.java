@@ -309,6 +309,12 @@ public final class BetterBattle {
             if (e != null && e.type == ChatParser.Type.NICK_ON) setNick(true, null);
             else if (e != null && e.type == ChatParser.Type.NICK_SET) setNick(true, e.text);
             else if (e != null && e.type == ChatParser.Type.NICK_RESET) setNick(false, null);
+            else if (e != null && e.type == ChatParser.Type.PRIVATE_GAME_ON) { game.setPrivateParty(true); debug("private game: on (party)"); }
+            else if (e != null && (e.type == ChatParser.Type.PRIVATE_GAME_OFF || e.type == ChatParser.Type.PARTY_GONE)) {
+                game.setPrivateParty(false);
+                debug("private game: off (" + e.type + ")");
+            }
+            else if (e != null && e.type == ChatParser.Type.PRIVATE_GAME_HINT) { game.onPrivateGameHint(); debug("private game: seen in game chat"); }
             game.onChat(line);
             List<net.aspir3.betterbattle.game.GtbGuessTracker.Guess> guesses = game.takeGtbGuesses();
             if (!guesses.isEmpty() && sync != null) {
@@ -816,6 +822,15 @@ public final class BetterBattle {
             } catch (Exception e) {
                 debug("replay result not saved: " + e);
             }
+            // Hypixel doesn't count private games, so Better Battle doesn't either: no achievements, XP,
+            // stats, history or upload
+            if (m.privateGame) {
+                debug("private game: not saved, no achievements");
+                if (config.chatMessages || config.recap) {
+                    platform.chat("§d§lBetter Battle §8» §7Private game: not counted, and no achievements.");
+                }
+                return;
+            }
             try {
                 if (!db.insertMatch(m)) return;
                 if (sync != null && sync.isOffline()) {
@@ -888,6 +903,7 @@ public final class BetterBattle {
         }
 
         public void savePersonalBest(String buildId, String buildName, long timeMs, double precision) {
+            if (game != null && game.privateGame()) return;   // private games set no bests or records
             try {
                 if (db != null) db.savePersonalBest(buildId, buildName, timeMs, precision);
             } catch (Exception e) {
