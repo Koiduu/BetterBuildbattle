@@ -8,6 +8,7 @@ import { has } from "./plans.js";
 import { latestDownloads } from "./mod-downloads.js";
 import { stageAtViewport } from "./motion.js";
 import { confirmFeedback, feedbackLabel } from "./button-feedback.js";
+import { pageSkeleton } from "./skeleton.js";
 
 export const downloadUrl = (loader) => `/download/${loader}`;
 
@@ -21,7 +22,7 @@ function dateLabel(iso) {
 
 export async function updatesPage() {
   document.title = "Updates · Better Battle";
-  app.innerHTML = `<div class="loading" style="height:420px"></div>`;
+  app.innerHTML = pageSkeleton("Updates", { cards: 2, rows: 5, label: "Loading updates" });
   const { updates } = await fetch("/updates.json").then((r) => r.json());
   const downloadSlot = `<div class="update-downloads" data-update-downloads>
     <p class="sub"><a href="/install" data-link>Install guide</a> · Step-by-step setup for both loaders.</p>
@@ -300,7 +301,7 @@ export async function speedBuildersPage() {
 
 export async function speedBuildPage(id) {
   document.title = "Speed Builders · Better Battle";
-  app.innerHTML = `<div class="loading" style="height:420px"></div>`;
+  app.innerHTML = pageSkeleton();
   let board;
   try {
     board = await get("/spb/builds/" + encodeURIComponent(id));
@@ -349,7 +350,7 @@ async function compareMany(names) {
       </section>`;
     return;
   }
-  app.innerHTML = `<div class="loading" style="height:420px"></div>`;
+  app.innerHTML = pageSkeleton();
   let players;
   try {
     players = await Promise.all([...new Set(names.map((n) => n.toLowerCase()))].map((n) => get("/players/" + encodeURIComponent(n))));
@@ -413,7 +414,7 @@ export async function comparePage(a, b, c, d) {
     return;
   }
 
-  app.innerHTML = `<div class="loading" style="height:420px"></div>`;
+  app.innerHTML = pageSkeleton();
   const load = async (name) => {
     const n = encodeURIComponent(name);
     const [p, ach, spb] = await Promise.all([

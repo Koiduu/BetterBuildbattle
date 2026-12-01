@@ -4,6 +4,7 @@
 import { app, esc, num, avatar, title, get, go, request, me, meReady, MODES, timeAgo } from "./app.js";
 import { BANNERS } from "./style-options.js";
 import { CREW_COLORS, CREW_LIMITS } from "./crew-options.js";
+import { crewsSkeleton, pageSkeleton } from "./skeleton.js";
 
 const hex = (code) => CREW_COLORS[code]?.hex ?? "#FFFFFF";
 /** "[ASP]" in the crew's colour. */
@@ -40,12 +41,12 @@ const ROLE = { owner: "Owner", officer: "Officer", member: "Member" };
 
 export async function crewsPage() {
   document.title = "Crews · Better Battle";
+  app.innerHTML = crewsSkeleton();   // straight away, before the account check
   await meReady;
   const query = new URLSearchParams(location.search);
   const invite = query.get("code") ?? "";
   const boardId = /^[a-z]{1,16}$/.test(query.get("board") ?? "") ? query.get("board") : "score";
   const page = Math.max(1, Number(query.get("page")) || 1);
-  app.innerHTML = `<div class="loading" style="height:420px"></div>`;
   const [boards, board, weekly, mine] = await Promise.all([
     get("/crews/boards").catch(() => []),
     get(`/crews/leaderboard?board=${boardId}&page=${page}`).catch(() => null),
@@ -195,8 +196,8 @@ function activityLine(e) {
 
 export async function crewPage(tag) {
   document.title = "Crew · Better Battle";
+  app.innerHTML = pageSkeleton("", { cards: 2, rows: 5, label: "Loading crew" });
   await meReady;
-  app.innerHTML = `<div class="loading" style="height:420px"></div>`;
   let c;
   try {
     c = await get("/crews/" + encodeURIComponent(tag));

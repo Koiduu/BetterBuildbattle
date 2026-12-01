@@ -149,8 +149,32 @@ footer.footer {
 
 .pills a:hover { color: #fff; }
 .pills a[aria-current="page"] { color: var(--gold); border-bottom-color: var(--gold); }
+/* Keyboard focus only: a mouse click leaves just the gold underline. */
+.pills a:focus:not(:focus-visible) { outline: 0; }
+.pills a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 
 .top-right { display: flex; align-items: center; gap: 8px; }
+
+/* Menu sounds on/off (web/nav-sounds.js). Only shown with a mouse. */
+.sound-toggle {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: var(--card-2);
+  color: var(--soft);
+  border: 2px solid var(--edge);
+  box-shadow: inset 2px 2px 0 #2c2c33, inset -2px -2px 0 #0a0a0b;
+  cursor: pointer;
+}
+.sound-toggle[hidden] { display: none; }
+.sound-toggle:hover { color: #fff; background: #26262c; }
+.sound-toggle svg { image-rendering: pixelated; }
+.sound-toggle[aria-pressed="true"] .sound-mute,
+.sound-toggle[aria-pressed="false"] .sound-waves { display: none; }
+.sound-toggle[aria-pressed="false"] { color: var(--muted); }
+.sound-toggle:active { box-shadow: inset 2px 2px 0 #0a0a0b, inset -2px -2px 0 #2c2c33; }
 
 /* Text fields look like the game's: black with a grey edge that turns white */
 
@@ -830,6 +854,25 @@ body:has(.suggest:not([hidden])) :is(#app, .footer) { filter: brightness(.8); }
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; } }
 
+/* A page landing: each top-level part unfolds from its top edge, one after another down the page, like
+   a menu sliding open. Runs for the placeholder and again when the real content replaces it. */
+@media (prefers-reduced-motion: no-preference) {
+  #app.page-enter > :not(dialog) { animation: unfold 380ms var(--snap) backwards; }
+  #app.page-enter > :nth-child(2) { animation-delay: 50ms; }
+  #app.page-enter > :nth-child(3) { animation-delay: 100ms; }
+  #app.page-enter > :nth-child(4) { animation-delay: 150ms; }
+  #app.page-enter > :nth-child(5) { animation-delay: 200ms; }
+  #app.page-enter > :nth-child(n + 6) { animation-delay: 250ms; }
+  .sk-wrap > div > * { animation: unfold 380ms var(--snap) backwards; }
+  .sk-wrap > div > :nth-child(2) { animation-delay: 60ms; }
+  .sk-wrap > div > :nth-child(n + 3) { animation-delay: 120ms; }
+}
+@keyframes unfold {
+  from { opacity: 0; clip-path: inset(0 0 100% 0); translate: 0 -6px; }
+  60% { opacity: 1; }
+  to { clip-path: inset(0 0 0 0); translate: 0 0; }
+}
+
 /* Content that replaces a placeholder without a morph partner */
 .fade-in { animation: fade-in 280ms var(--snap) both; }
 @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } }
@@ -962,7 +1005,8 @@ body.launch-locked { overflow: hidden; }
 
 /* leaderboard search */
 .lb-find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
-.lb-find input { flex: 1 1 260px; max-width: 420px; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.1); background: var(--card); color: var(--text); font: inherit; }
+.lb-find input { flex: 1 1 260px; max-width: 420px; height: 36px; padding: 0 12px; border: 2px solid #a0a0a0; border-radius: 0; background: #000; color: #fff; font: inherit; }
+.lb-find input:focus { border-color: #fff; outline: 0; }
 tr.lb-hit td { background: rgba(255,170,0,.14); }
 .lb-periods { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 8px; vertical-align: middle; }
 .lb-periods .chip { text-decoration: none; cursor: pointer; }
@@ -973,3 +1017,19 @@ tr.lb-hit td { background: rgba(255,170,0,.14); }
 .lb-pick select { width: 340px; max-width: 100%; }
 .lb-bar .pager { margin-left: auto; }
 .lb-pick .lb-periods { margin-left: 0; }
+
+/* ---------------------------------------------------------------- Craft
+   Small things borrowed from Apple's guidelines, kept in the Minecraft look: headings break into even
+   lines, a press always shows (a 1px push down, like the game's buttons), taps don't flash a blue box on
+   phones, and selected text takes the site's pink. */
+h1, h2, .intro h1 { text-wrap: balance; }
+.intro p, .card p, .legal-page p { text-wrap: pretty; }
+::selection { background: var(--pink); color: #000; }
+a, button, summary, select, label { -webkit-tap-highlight-color: transparent; }
+button, .btn, .pills a, .swatch, .sound-toggle { touch-action: manipulation; }
+.pills a:active { translate: 0 1px; }
+.style-grid .swatch:active, .toggle button:active, .sound-toggle:active svg { translate: 0 1px; }
+.table-scroll { scrollbar-color: #4a4a52 transparent; }
+@media (prefers-reduced-motion: reduce) {
+  .pills a:active, .style-grid .swatch:active, .toggle button:active, .sound-toggle:active svg { translate: none; }
+}

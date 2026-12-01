@@ -2,7 +2,8 @@
 // Better Battle extras (level, games, achievements) appear when the player uses the mod.
 import { Router, Raw, fail, type Req } from "../http";
 import { flaggedWord } from "../lib/wordFilter";
-import { profileCard } from "../services/card";
+import { pageCard, profileCard } from "../services/card";
+import { metaFor } from "../lib/pageMeta";
 import { siteOrigin } from "../lib/site";
 import { BOARDS, boardById, boardPage, listPosition, positions, winsBreakdown } from "../services/boards";
 import { FEATURES, can, limit, planOf, type Plan } from "../lib/plans";
@@ -384,6 +385,16 @@ export function publicRoutes(app: Router) {
     if (!NAME.test(req.params.name)) fail(400, "bad_name");
     const png = await profileCard(req.params.name, siteOrigin());
     if (!png) return fail(404, "not_found");
+    return new Raw(png, "image/png", { "cache-control": "public, max-age=600" });
+  });
+
+  /** The link-preview card for a page that isn't a profile, e.g. ?path=/updates. Drawn from the same data as its meta tags. */
+  app.get("/og.png", [rateLimit(30, 60_000)], async (req) => {
+    const pathname = String(req.query.path ?? "");
+    if (!/^\/[A-Za-z0-9_\-/]{0,80}$/.test(pathname)) fail(400, "bad_path");
+    const meta = await metaFor(pathname);
+    if (!meta?.card) return fail(404, "not_found");
+    const png = await pageCard({ ...meta.card, url: new URL(siteOrigin()).host + meta.path });
     return new Raw(png, "image/png", { "cache-control": "public, max-age=600" });
   });
 

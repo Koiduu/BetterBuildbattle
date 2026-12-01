@@ -4,7 +4,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createCanvas, loadImage, GlobalFonts } from "@napi-rs/canvas";
-import { drawCard, CARD_W, CARD_H } from "../../../web/card.js";
+import { drawCard, drawPageCard, CARD_W, CARD_H, type PageCardData } from "../../../web/card.js";
 import { pool } from "../db/pool";
 import { globalRank } from "../jobs/crawler";
 import { titleProgress } from "../lib/titles";
@@ -20,6 +20,14 @@ const TTL_MS = 10 * 60_000;
 const cache = new Map<string, { at: number; png: Buffer }>();
 
 const fmt = (n: number | null | undefined) => (n == null ? "–" : Number(n).toLocaleString("en-US"));
+
+const FONTS = { display: `'${DIGITS}', '${FONT}', sans-serif`, body: `'${DIGITS}', '${FONT}', sans-serif` };
+
+function loadFonts() {
+  if (fontReady) return;
+  fontReady = GlobalFonts.registerFromPath(path.join(WEB, "fonts/PixelifySans-Variable.ttf"), FONT) != null;
+  GlobalFonts.registerFromPath(path.resolve(here, "../../assets/fonts/GeistPixelDigits.ttf"), DIGITS);
+}
 
 async function face(uuid: string) {
   try {
@@ -77,10 +85,7 @@ export async function profileCard(name: string, origin: string): Promise<Buffer 
     ];
   }
 
-  if (!fontReady) {
-    fontReady = GlobalFonts.registerFromPath(path.join(WEB, "fonts/PixelifySans-Variable.ttf"), FONT) != null;
-    GlobalFonts.registerFromPath(path.resolve(here, "../../assets/fonts/GeistPixelDigits.ttf"), DIGITS);
-  }
+  loadFonts();
   const style = publicStyle(p);
   const canvas = createCanvas(CARD_W, CARD_H);
   drawCard(canvas.getContext("2d"), {
@@ -90,10 +95,24 @@ export async function profileCard(name: string, origin: string): Promise<Buffer 
     stats,
     url: `${new URL(origin).host}/p/${p.mc_name}`,
     supporter: style.supporter,
-  }, await face(p.mc_uuid), { display: `'${DIGITS}', '${FONT}', sans-serif`, body: `'${DIGITS}', '${FONT}', sans-serif` },
+  }, await face(p.mc_uuid), FONTS,
   style.cardTheme ? CARD_THEMES[style.cardTheme] : undefined);
   const png = await canvas.encode("png");
 
+  if (cache.size > 500) cache.delete(cache.keys().next().value!);
+  cache.set(key, { at: Date.now(), png });
+  return png;
+}
+
+/** PNG bytes for a page's link-preview card (updates, a crew, a Speed Builders build…). Cached by its content. */
+export async function pageCard(data: PageCardData): Promise<Buffer> {
+  const key = "page:" + JSON.stringify(data);
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < TTL_MS) return hit.png;
+  loadFonts();
+  const canvas = createCanvas(CARD_W, CARD_H);
+  drawPageCard(canvas.getContext("2d"), data, FONTS);
+  const png = await canvas.encode("png");
   if (cache.size > 500) cache.delete(cache.keys().next().value!);
   cache.set(key, { at: Date.now(), png });
   return png;
