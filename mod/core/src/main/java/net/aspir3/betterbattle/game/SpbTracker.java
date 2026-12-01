@@ -45,11 +45,16 @@ public final class SpbTracker {
         public boolean oneTypeAtATime = true;
         public Long pbBeforeMs;            // your best on this build before this round
         public boolean newPb;
+        // True when the sidebar never showed this round's own build (it still had the round before's), so the
+        // time can't be filed under a build and isn't a best. Null, and left out of the JSON, otherwise.
+        public Boolean unsure;
 
         transient Long wrMs;
         transient String wrHolder;
 
         transient long startedAt;
+        transient String prevBuild;        // the round before's build, which a stale sidebar can still show
+        transient String adoptedName;      // set while the perfect line was taken as yours only from its timing
         transient String currentType;
         transient Set<String> finishedTypes = new HashSet<String>();
     }
@@ -59,6 +64,10 @@ public final class SpbTracker {
     private final java.util.Set<String> selfNames = new java.util.HashSet<String>();
     private boolean nicked;
     private long lastTouchAt;
+    /** Names taken as your nick only because a perfect line came right after your own placement. Still on trial. */
+    private final Set<String> guessedNames = new HashSet<String>();
+    /** The last round's build, so a new round still showing it can be recognised as stale. */
+    private String lastBuild;
     private final List<Round> rounds = new ArrayList<Round>();
     private Records records;
     private Round current;
@@ -88,15 +97,21 @@ public final class SpbTracker {
         if (eliminated) return;
         if (current != null && current.number == number) {
             // Hypixel moves the round number on a moment before the theme: for a second the sidebar shows
-            // "Round: 4" with round 3's build. Until the build clock starts, the newer theme wins.
-            if (current.startedAt == 0 && !buildId(buildKey(name, difficulty)).equals(current.build)) {
+            // "Round: 4" with round 3's build. Until the build clock starts, the newer theme wins. After that the
+            // round's build only changes while it is still the round before's (the clock got there first, e.g. on a
+            // lagging client), and never back to it: a late stale theme must not rename the round.
+            String id = buildId(buildKey(name, difficulty));
+            if (!id.equals(current.build) && (current.startedAt == 0
+                || (current.build.equals(current.prevBuild) && !id.equals(current.prevBuild)))) {
                 identify(current, name, difficulty);
             }
             return;
         }
+        if (current != null) lastBuild = current.build;
         closeRound();
         Round r = new Round();
         r.number = number;
+        r.prevBuild = lastBuild;
         identify(r, name, difficulty);
         r.playersAtStart = playersLeft;
         current = r;
@@ -114,6 +129,16 @@ public final class SpbTracker {
             r.wrMs = records.worldRecord(r.build);
             r.wrHolder = records.worldRecordHolder(r.build);
         }
+        r.newPb = isNewBest(r);
+    }
+
+    /** A time that can stand as a best: perfect, timed, and filed under the round's own build. */
+    private static boolean countsAsBest(Round r) {
+        return r.perfect && r.timeMs != null && (r.prevBuild == null || !r.prevBuild.equals(r.build));
+    }
+
+    private static boolean isNewBest(Round r) {
+        return countsAsBest(r) && (r.pbBeforeMs == null || r.timeMs < r.pbBeforeMs);
     }
 
     private static String buildKey(String name, String difficulty) {
@@ -164,12 +189,23 @@ public final class SpbTracker {
 
     public void onPerfect(String name, String seconds, long now) {
         if (current == null) return;
-        boolean self = name == null || name.isEmpty() || selfNames.contains(name.toLowerCase(java.util.Locale.ROOT));
-        // Nicked but the nick isn't known yet (once it is, only that name counts): Hypixel calls the build perfect the moment the last
-        // block goes down, so a perfect line right after your own placement is yours.
-        if (!self && nicked && nickSeen() == null && !current.perfect && current.placed > 0 && now - lastTouchAt <= NICK_MATCH_MS) {
-            self = true;
-            selfNames.add(name.toLowerCase(java.util.Locale.ROOT));
+        String lower = name == null ? "" : name.toLowerCase(java.util.Locale.ROOT);
+        // Everyone builds at once in Speed Builders and each perfect line names its player, so a line is yours by
+        // name. A name only guessed from timing (below) stays on trial for the whole game.
+        boolean self = lower.isEmpty() || (selfNames.contains(lower) && !guessedNames.contains(lower));
+        boolean justPlaced = !current.perfect && current.placed > 0 && now - lastTouchAt <= NICK_MATCH_MS;
+        boolean guessed = false;
+        if (!self && guessedNames.contains(lower)) {
+            // Guessed in an earlier round: yours again only if this line also comes right after your own placement.
+            // Otherwise it was another player who happened to finish as you placed a block: stop counting them as you.
+            if (justPlaced) self = guessed = true;
+            else forgetGuess(lower);
+        } else if (!self && nicked && nickSeen() == null && justPlaced) {
+            // Nicked but the nick isn't known yet (once it is, only that name counts): Hypixel calls the build perfect
+            // the moment the last block goes down, so a perfect line right after your own placement is probably yours.
+            self = guessed = true;
+            selfNames.add(lower);
+            guessedNames.add(lower);
         }
         if (!self) {
             current.othersPerfect++;
@@ -177,29 +213,56 @@ public final class SpbTracker {
         }
         if (current.perfect) return;
         current.perfect = true;
+        current.adoptedName = guessed ? lower : null;
         current.accuracy = 1.0;
         current.othersPerfectBefore = current.othersPerfect;
-        long ms = current.startedAt == 0 ? 0 : now - current.startedAt;
+        // Hypixel's own time from the line; only without it, the build clock. With neither there is no time.
+        Long ms = null;
         if (seconds != null) {
             try {
                 ms = Math.round(Double.parseDouble(seconds) * 1000.0);
             } catch (NumberFormatException ignored) {
             }
         }
-        current.timeMs = (int) Math.max(1, Math.min(Integer.MAX_VALUE, ms));
-        if (current.limitMs != null) current.remainingMs = Math.max(0, current.limitMs - current.timeMs);
+        if (ms == null && current.startedAt != 0) ms = now - current.startedAt;
+        current.timeMs = ms == null || ms <= 0 ? null : Integer.valueOf((int) Math.min(Integer.MAX_VALUE, ms));
+        if (current.limitMs != null && current.timeMs != null) current.remainingMs = Math.max(0, current.limitMs - current.timeMs);
         int touched = current.placed + current.broken;
         current.precision = touched == 0 ? 1.0 : Math.max(0, current.placed - current.broken) / (double) touched;
         finishedAt = now;
-        if (current.pbBeforeMs == null || current.timeMs < current.pbBeforeMs) {
-            current.newPb = true;
-            if (records != null) records.savePersonalBest(current.build, current.name, current.timeMs, current.precision);
-        }
+        // Saved when the round ends, so whatever contradicts it first (an accuracy line, more placing, the round's
+        // real build turning up) can still undo it
+        current.newPb = isNewBest(current);
+    }
+
+    /** A perfect line taken as yours from its timing turned out to be someone else's. */
+    private void undoGuessedPerfect() {
+        Round r = current;
+        if (r == null || r.adoptedName == null) return;
+        forgetGuess(r.adoptedName);
+        r.adoptedName = null;
+        r.perfect = false;
+        r.accuracy = null;
+        r.timeMs = null;
+        r.remainingMs = null;
+        r.precision = null;
+        r.newPb = false;
+        r.othersPerfect++;
+        r.othersPerfectBefore = 0;
+        finishedAt = 0;
+    }
+
+    private void forgetGuess(String lower) {
+        guessedNames.remove(lower);
+        selfNames.remove(lower);
     }
 
     /** Hypixel's accuracy for a build that wasn't perfect, as a percentage. */
     public void onAccuracy(String percent) {
-        if (current == null || current.perfect || percent == null) return;
+        if (current == null || percent == null) return;
+        // Hypixel only gives your accuracy when your build wasn't perfect, so a perfect line guessed to be yours wasn't
+        if (current.perfect) undoGuessedPerfect();
+        if (current.perfect) return;
         try {
             current.accuracy = Math.max(0, Math.min(1, Integer.parseInt(percent) / 100.0));
         } catch (NumberFormatException ignored) {
@@ -207,9 +270,16 @@ public final class SpbTracker {
     }
 
     public void onPlace(String blockId) {
-        if (current == null || current.perfect) return;
+        onPlace(blockId, System.currentTimeMillis());
+    }
+
+    public void onPlace(String blockId, long now) {
+        if (current == null) return;
+        // Still placing well after a perfect line guessed to be yours: that line was someone else's
+        if (current.perfect && current.adoptedName != null && now - finishedAt > NICK_MATCH_MS) undoGuessedPerfect();
+        if (current.perfect) return;
         current.placed++;
-        lastTouchAt = System.currentTimeMillis();
+        lastTouchAt = now;
         if (blockId.equals(current.currentType)) return;
         if (current.finishedTypes.contains(blockId)) current.oneTypeAtATime = false;
         if (current.currentType != null) current.finishedTypes.add(current.currentType);
@@ -217,10 +287,15 @@ public final class SpbTracker {
     }
 
     public void onBreak() {
-        if (current != null && !current.perfect) {
-            current.broken++;
-            lastTouchAt = System.currentTimeMillis();
-        }
+        onBreak(System.currentTimeMillis());
+    }
+
+    public void onBreak(long now) {
+        if (current == null) return;
+        if (current.perfect && current.adoptedName != null && now - finishedAt > NICK_MATCH_MS) undoGuessedPerfect();
+        if (current.perfect) return;
+        current.broken++;
+        lastTouchAt = now;
     }
 
     /** Ends the last round and returns them all. */
@@ -231,8 +306,25 @@ public final class SpbTracker {
 
     private void closeRound() {
         // A round counts once its build clock started, even if you placed nothing.
-        if (current != null && (current.startedAt != 0 || current.perfect)) rounds.add(current);
+        if (current != null && (current.startedAt != 0 || current.perfect)) {
+            settle(current);
+            rounds.add(current);
+        }
         current = null;
+    }
+
+    /** The round is over: save its time as a best if it is one. */
+    private void settle(Round r) {
+        // A real time, but the sidebar only ever showed the round before's build, so which build it was isn't known
+        if (r.perfect && r.timeMs != null && !countsAsBest(r)) r.unsure = Boolean.TRUE;
+        r.newPb = isNewBest(r);
+        if (!r.newPb || records == null) return;
+        Long best = records.personalBest(r.build);   // again: it may have changed since the round began
+        if (best != null && best <= r.timeMs) {
+            r.newPb = false;
+            return;
+        }
+        records.savePersonalBest(r.build, r.name, r.timeMs, r.precision == null ? 1.0 : r.precision);
     }
 
     // ---- the timer overlay
@@ -249,6 +341,10 @@ public final class SpbTracker {
             out.add("§7Memorise it");
             if (r.pbBeforeMs != null) out.add("§7Best §f" + seconds(r.pbBeforeMs));
             if (showWorldRecord && r.wrMs != null) out.add("§7Record §f" + seconds(r.wrMs) + holder(r.wrHolder));
+            return out;
+        }
+        if (r.perfect && r.timeMs == null) {
+            out.add("§aPerfect");
             return out;
         }
         long ms = r.perfect ? r.timeMs : now - r.startedAt;

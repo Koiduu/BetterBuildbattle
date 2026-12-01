@@ -237,6 +237,44 @@ public final class LocalDatabase implements AutoCloseable {
         }
     }
 
+    /** Your bests, by build: {build id, name as Hypixel shows it (may be null), time ms}. */
+    public synchronized List<String[]> personalBests() throws SQLException {
+        List<String[]> out = new ArrayList<String[]>();
+        try (Statement s = conn.createStatement();
+             ResultSet r = s.executeQuery("SELECT build_id, name, time_ms FROM personal_bests ORDER BY build_id")) {
+            while (r.next()) out.add(new String[] {r.getString(1), r.getString(2), Long.toString(r.getLong(3))});
+        }
+        return out;
+    }
+
+    /** Clears your best on one build (/bb pb reset). Returns the time that was cleared, or null if there was none. */
+    public synchronized Long deletePersonalBest(String buildId) throws SQLException {
+        Long old = personalBestMs(buildId);
+        try (PreparedStatement p = conn.prepareStatement("DELETE FROM personal_bests WHERE build_id = ?")) {
+            p.setString(1, buildId);
+            p.executeUpdate();
+        }
+        return old;
+    }
+
+    /** One build's record as the server now has it; a null time means the build has no record any more. */
+    public synchronized void setWorldRecord(String buildId, String name, String holder, Long timeMs) throws SQLException {
+        try (PreparedStatement d = conn.prepareStatement("DELETE FROM wr_ghosts WHERE build_id = ?")) {
+            d.setString(1, buildId);
+            d.executeUpdate();
+        }
+        if (timeMs == null) return;
+        try (PreparedStatement p = conn.prepareStatement(
+                "INSERT INTO wr_ghosts (build_id, name, holder, time_ms, fetched_at) VALUES (?, ?, ?, ?, ?)")) {
+            p.setString(1, buildId);
+            p.setString(2, name);
+            p.setString(3, holder);
+            p.setLong(4, timeMs);
+            p.setLong(5, System.currentTimeMillis());
+            p.executeUpdate();
+        }
+    }
+
     public synchronized String worldRecordHolder(String buildId) throws SQLException {
         try (PreparedStatement p = conn.prepareStatement("SELECT holder FROM wr_ghosts WHERE build_id = ?")) {
             p.setString(1, buildId);

@@ -9,7 +9,7 @@ import { rateLimit, requireModToken } from "../plugins/auth";
 import { MOJANG_SESSION, dashUuid } from "../lib/upstream";
 import { queuePlayers, globalRank, refreshOne } from "../jobs/crawler";
 import { weeklyProgress } from "../services/weekly";
-import { worldRecords } from "../services/speedBuilders";
+import { worldRecords, resetPersonalBest, blockedByReset, BUILD_ID } from "../services/speedBuilders";
 import { updateProgressBoards, updateModeWinRates } from "../services/boards";
 import { recordBroken, type RecordBroken } from "../lib/events";
 import { rankSummary, playerSummary } from "../services/modInfo";
@@ -52,6 +52,8 @@ const MatchIn = z.object({
       accuracy: z.number().min(0).max(1).nullable().default(null),
       precision: z.number().min(0).max(1).nullable().default(null),
       perfect: z.boolean().default(false),
+      // The mod couldn't tell which build the round was (the sidebar still showed the round before's): not a best
+      unsure: z.boolean().default(false),
       placed: z.number().int().min(0).max(5000).default(0),
       broken: z.number().int().min(0).max(5000).default(0),
     }))
@@ -141,6 +143,26 @@ export function modRoutes(app: Router) {
       [user.rows[0].id, crypto.createHash("sha256").update(token).digest()],
     );
     return { token, expiresInDays: 30 };
+  });
+
+  // ---- Speed Builders: clear your own best on one build (/bb pb reset), e.g. a time filed under the wrong build ----
+  app.delete("/mod/spb/bests/:build", [requireModToken, rateLimit(10, 60_000, "/mod/spb/bests")], async (req) => {
+    const build = req.params.build;
+    if (!BUILD_ID.test(build)) fail(400, "bad_build");
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      // One reset at a time per player, so two can't both see themselves holding the record
+      await client.query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE", [req.user.id]);
+      const result = await resetPersonalBest(client, req.user.id, build);
+      await client.query("COMMIT");
+      return result;
+    } catch (e) {
+      await client.query("ROLLBACK");
+      throw e;
+    } finally {
+      client.release();
+    }
   });
 
   // ---- Bootstrap: catalog, weekly challenges with progress, confirmed achievements, Speed Builders records ----
@@ -326,6 +348,11 @@ async function saveSpeedBuildersBests(client: any, userId: number, m: z.infer<ty
     // Build ids end in the difficulty ("turret_easy"). Older mods sent the name alone, which mixed up builds
     // that share a name at different difficulties, so their times aren't kept as records.
     if (!/_(simple|easy|medium|hard|insane)$/.test(r.build)) continue;
+    if (r.unsure) continue;
+    // The player cleared their best here after this game: its time doesn't come back (/bb pb reset)
+    const reset = await client.query(
+      "SELECT reset_at FROM spb_best_resets WHERE user_id = $1 AND build_id = $2", [userId, r.build]);
+    if (blockedByReset(reset.rows[0]?.reset_at, m.playedAt)) continue;
     // The record this time has to beat, to announce it if it does. Flagged accounts never count.
     const wr = await client.query(
       `SELECT p.time_ms, u.mc_name, u.id FROM spb_personal_bests p JOIN users u ON u.id = p.user_id

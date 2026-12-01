@@ -14,17 +14,17 @@ import java.util.List;
  */
 public final class SpbTimerToast implements Toast {
     private static final int LINE = 10;
-    private static volatile boolean showing;
 
     private Toast.Visibility visibility = Toast.Visibility.SHOW;
 
-    /** True while one is on screen, so the adapter adds at most one. */
-    public static boolean showing() {
-        return showing;
-    }
-
-    public SpbTimerToast() {
-        showing = true;
+    /**
+     * True while the toast manager holds one, on screen or queued, so the adapter adds at most one. Asked of the
+     * manager each time rather than kept in a flag: Minecraft empties the toast list without telling the toast
+     * (Hud.onDisconnected, which runs on every Hypixel server switch), and a flag left set by that kept the timer
+     * away until the game restarted.
+     */
+    public static boolean showing(ToastManager toasts) {
+        return toasts.getToast(SpbTimerToast.class, Toast.NO_TOKEN) != null;
     }
 
     @Override
@@ -34,10 +34,7 @@ public final class SpbTimerToast implements Toast {
 
     @Override
     public void update(ToastManager manager, long visibleTime) {
-        if (BetterBattle.get().hudLines().isEmpty()) {
-            visibility = Toast.Visibility.HIDE;
-            showing = false;
-        }
+        if (BetterBattle.get().hudLines().isEmpty()) visibility = Toast.Visibility.HIDE;
     }
 
     @Override

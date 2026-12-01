@@ -100,7 +100,8 @@ public final class GameStateMachine {
 
     /** The nick you're playing under, once known. */
     public String nick() {
-        if (nick == null && spb != null) nick = spb.nickSeen();
+        // Not kept: a nick the Speed Builders tracker only guessed can still turn out to be another player's
+        if (nick == null && spb != null) return spb.nickSeen();
         return nick;
     }
 

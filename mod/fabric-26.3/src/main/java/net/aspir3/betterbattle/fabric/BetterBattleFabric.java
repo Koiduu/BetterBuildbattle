@@ -227,6 +227,13 @@ public final class BetterBattleFabric implements ClientModInitializer, Platform 
                     .executes(c -> palette(6))
                     .then(ClientCommands.argument("size", IntegerArgumentType.integer(3, 12))
                         .executes(c -> palette(IntegerArgumentType.getInteger(c, "size")))))
+                .then(ClientCommands.literal("pb")
+                    .executes(c -> { core.listPersonalBests(); return 1; })
+                    .then(ClientCommands.literal("reset")
+                        .then(ClientCommands.argument("build", StringArgumentType.greedyString()).executes(c -> {
+                            core.resetPersonalBest(StringArgumentType.getString(c, "build"));
+                            return 1;
+                        }))))
                 .then(ClientCommands.literal("debug").executes(c -> {
                     boolean on = !core.config().debug;
                     core.setDebug(on);
@@ -303,7 +310,7 @@ public final class BetterBattleFabric implements ClientModInitializer, Platform 
         while ((change = blockChanges.poll()) != null) game.onBlockUpdate(change.x(), change.y(), change.z(), change.block());
 
         if (ticks % 10 == 0) readSidebar(client);
-        if (!SpbTimerToast.showing() && !core.hudLines().isEmpty()) Compat.toasts(client).addToast(new SpbTimerToast());
+        if (!core.hudLines().isEmpty() && !SpbTimerToast.showing(Compat.toasts(client))) Compat.toasts(client).addToast(new SpbTimerToast());
         if (ticks % 100 == 0) readTabList(client);
 
         boolean jumped = jumpTracker.update(client.player.onGround(), client.player.getDeltaMovement().y,
