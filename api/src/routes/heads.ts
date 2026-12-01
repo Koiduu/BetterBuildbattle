@@ -1,21 +1,26 @@
 // Custom heads: players paint them on the website, the owner approves each one, and the mod shows the
 // ready ones under "My heads" in the Head Database. See services/customHeads.ts and jobs/skinUploader.ts.
 import { z } from "zod";
-import { Router } from "../http";
+import { fail, Router } from "../http";
 import { rateLimit, requireModToken, requireWebSession } from "../plugins/auth";
 import { requireAdmin } from "./admin";
 import {
   approveHead, deleteHead, myHeads, queueCounts, readyHeads, rejectHead, retryHead, reviewQueue, submitHead,
 } from "../services/customHeads";
 import { skinUploaderStatus } from "../jobs/skinUploader";
+import { headPainterOpen } from "../services/skinAccount";
 
 const Id = z.object({ id: z.coerce.number().int().positive() });
 
 export function headRoutes(app: Router) {
   // ---- the player, on the website
+  // Public: the Heads page shows "coming soon" until the skin account is set up (see headPainterOpen)
+  app.get("/heads/status", [rateLimit(60, 60_000, "/heads/status")], async () => ({ open: await headPainterOpen() }));
+
   app.get("/me/heads", [requireWebSession], async (req) => myHeads(req.user.id));
 
   app.post("/me/heads", [requireWebSession, rateLimit(10, 60_000, "/me/heads")], async (req) => {
+    if (!await headPainterOpen()) fail(503, "heads_coming_soon");
     const body = z.object({ name: z.string().min(1).max(64), png: z.string().min(20).max(100_000) }).parse(req.body);
     return submitHead(req.user.id, body.name, body.png);
   });

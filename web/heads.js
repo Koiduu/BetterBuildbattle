@@ -31,6 +31,7 @@ const ERRORS = {
   already_have_this_head: () => "You already have this exact head.",
   bad_image: () => "That image couldn't be used. Try painting it again.",
   rate_limited: () => "Slow down a little and try again.",
+  heads_coming_soon: () => "Custom heads aren't open yet. They're coming soon.",
 };
 
 // ---- the drawing: two RGBA layers of 32x16
@@ -154,8 +155,28 @@ function thumbnail(dataUrl, px = 44) {
 let poll = null;
 let keyHandler = null;
 
+/** Painting is closed until the server's skin account is set up (Mojang has to approve it first). */
+function comingSoon() {
+  app.innerHTML = `
+    <section class="intro">
+      <h1>Custom heads</h1>
+      <p>Paint your own head, pixel by pixel, and use it in your builds. It shows up in the mod's Head Database
+        under <b>My heads</b>.</p>
+      <p class="notice-line">${esc(NOTICE)}</p>
+    </section>
+    <section class="card coming-soon">
+      <h2>Coming soon</h2>
+      <p>The head painter opens as soon as Mojang approves the account that turns your drawings into real
+        Minecraft heads. Watch <a href="/updates" data-link>Updates</a> for the news.</p>
+      <p class="sub">Until then, the mod's Head Database still has ready-made heads for your builds.</p>
+    </section>`;
+}
+
 export async function headsPage() {
   document.title = "Custom heads · Better Battle";
+  const status = await get("/heads/status").catch(() => null);
+  // A server without the status check (older API) keeps showing the painter
+  if (status && status.open === false) return comingSoon();
   await meReady;
   if (!me) return go("/login");
 

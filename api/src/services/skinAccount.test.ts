@@ -1,7 +1,26 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { decryptToken, encryptToken, minecraftLogin, textureHashOf } from "./skinAccount";
+import { decryptToken, encryptToken, headPainterOpen, minecraftLogin, textureHashOf } from "./skinAccount";
 import { backoffMs } from "../jobs/skinUploader";
+
+test("the head painter stays closed until the skin account is configured", async () => {
+  const saved = { id: process.env.SKIN_MS_CLIENT_ID, key: process.env.SKIN_TOKEN_KEY, seed: process.env.SKIN_MS_REFRESH_TOKEN };
+  try {
+    delete process.env.SKIN_MS_CLIENT_ID;
+    process.env.SKIN_TOKEN_KEY = "test-key-that-is-long-enough";
+    process.env.SKIN_MS_REFRESH_TOKEN = "seed";
+    assert.equal(await headPainterOpen(), false, "no Azure app yet");
+    process.env.SKIN_MS_CLIENT_ID = "00000000-0000-0000-0000-000000000000";
+    process.env.SKIN_TOKEN_KEY = "short";
+    assert.equal(await headPainterOpen(), false, "key too short");
+    process.env.SKIN_TOKEN_KEY = "test-key-that-is-long-enough";
+    assert.equal(await headPainterOpen(), true, "configured and seeded with a refresh token");
+  } finally {
+    for (const [k, v] of [["SKIN_MS_CLIENT_ID", saved.id], ["SKIN_TOKEN_KEY", saved.key], ["SKIN_MS_REFRESH_TOKEN", saved.seed]] as const) {
+      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+  }
+});
 
 test("refresh tokens round-trip through encryption and can't be read with another key", () => {
   process.env.SKIN_TOKEN_KEY = "test-key-that-is-long-enough";
