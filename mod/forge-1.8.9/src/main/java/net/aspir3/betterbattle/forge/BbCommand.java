@@ -36,7 +36,7 @@ final class BbCommand extends CommandBase {
 
     @Override
     public String getCommandUsage(ICommandSender sender) {
-        return "/bb [help|stats|rank|compare|voice|achievements|heads|recap|weekly|news|lfg|settings|sync|link|report|palette|debug]";
+        return "/bb [help|stats|rank|compare|voice|achievements|heads|recap|weekly|news|lfg|settings|sync|link|report|palette|pb|debug]";
     }
 
     @Override
@@ -51,7 +51,8 @@ final class BbCommand extends CommandBase {
 
     @Override
     public List<String> addTabCompletionOptions(ICommandSender sender, String[] args, BlockPos pos) {
-        if (args.length == 1) return getListOfStringsMatchingLastWord(args, "help", "stats", "rank", "crew", "compare", "voice", "achievements", "heads", "banners", "recap", "weekly", "news", "lfg", "settings", "sync", "link", "report", "palette", "debug");
+        if (args.length == 1) return getListOfStringsMatchingLastWord(args, "help", "stats", "rank", "crew", "compare", "voice", "achievements", "heads", "banners", "recap", "weekly", "news", "lfg", "settings", "sync", "link", "report", "palette", "pb", "debug");
+        if (args.length == 2 && args[0].equalsIgnoreCase("pb")) return getListOfStringsMatchingLastWord(args, "reset");
         return null;
     }
 
@@ -132,6 +133,16 @@ final class BbCommand extends CommandBase {
                 line.append("§f").append(pretty(p.blocks.get(i)));
             }
             mod.chat(line.toString());
+        } else if (sub.equals("pb")) {
+            if (args.length >= 3 && args[1].equalsIgnoreCase("reset")) {
+                StringBuilder build = new StringBuilder();
+                for (int i = 2; i < args.length; i++) build.append(i > 2 ? " " : "").append(args[i]);
+                core.resetPersonalBest(build.toString());
+            } else if (args.length >= 2 && args[1].equalsIgnoreCase("reset")) {
+                mod.chat(P + "Usage: /bb pb reset <build>, e.g. /bb pb reset eclipse_hard. /bb pb lists your bests.");
+            } else {
+                core.listPersonalBests();
+            }
         } else if (sub.equals("debug")) {
             boolean on = !core.config().debug;
             core.setDebug(on);

@@ -483,7 +483,7 @@ public final class AchievementRules {
         public boolean onMatch(MatchRecord m, LocalDatabase db) throws Exception {
             if (!"speed_builders".equals(m.mode)) return false;
             for (SpbTracker.Round r : m.spbRounds) {
-                if (!r.perfect || r.timeMs == null) continue;
+                if (!r.perfect || r.timeMs == null || Boolean.TRUE.equals(r.unsure)) continue;   // unsure: build not known
                 Long wr = db.worldRecordMs(r.build);
                 if (wr != null && r.timeMs - wr <= 500L) return true;
             }
@@ -497,7 +497,7 @@ public final class AchievementRules {
         public boolean onMatch(MatchRecord m, LocalDatabase db) throws Exception {
             if (!"speed_builders".equals(m.mode)) return false;
             for (SpbTracker.Round r : m.spbRounds) {
-                if (!r.perfect || r.timeMs == null) continue;
+                if (!r.perfect || r.timeMs == null || Boolean.TRUE.equals(r.unsure)) continue;   // unsure: build not known
                 Long wr = db.worldRecordMs(r.build);
                 if (wr != null && r.timeMs < wr) return true;
             }

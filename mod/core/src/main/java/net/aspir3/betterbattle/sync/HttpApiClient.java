@@ -96,6 +96,16 @@ public final class HttpApiClient implements ApiClient {
         java.util.Map<String, PeriodStanding> periods;
     }
 
+    public BestReset resetPersonalBest(String buildId) throws Exception {
+        try {
+            return gson.fromJson(request("DELETE", "/mod/spb/bests/" + java.net.URLEncoder.encode(buildId, "UTF-8"), null), BestReset.class);
+        } catch (Exception e) {
+            // An older server has no such route
+            if (String.valueOf(e.getMessage()).startsWith("HTTP 404")) throw new UnsupportedOperationException("resetPersonalBest");
+            throw e;
+        }
+    }
+
     public Rank rank() throws Exception {
         RawRank raw = gson.fromJson(request("GET", "/mod/rank", null), RawRank.class);
         Rank r = new Rank();
@@ -332,6 +342,7 @@ public final class HttpApiClient implements ApiClient {
                 ro.put("accuracy", r.accuracy);
                 ro.put("precision", r.precision);
                 ro.put("perfect", r.perfect);
+                if (Boolean.TRUE.equals(r.unsure)) ro.put("unsure", true);   // the build isn't known: not a best
                 ro.put("placed", r.placed);
                 ro.put("broken", r.broken);
                 rounds.add(ro);

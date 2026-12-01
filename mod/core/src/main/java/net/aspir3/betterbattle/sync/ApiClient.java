@@ -250,6 +250,19 @@ public interface ApiClient {
         public long timeMs;
     }
 
+    /** The server's answer to clearing your best on one build. */
+    final class BestReset {
+        public String build;
+        public Long removedMs;          // the best the server had, or null if it had none
+        public boolean heldRecord;      // it was the world record
+        public WorldRecord record;      // the build's record now, or null if nobody has a time on it
+    }
+
+    /** Clears this player's own best on one build, on the server. Needs a newer server; older ones answer 404. */
+    default BestReset resetPersonalBest(String buildId) throws Exception {
+        throw new UnsupportedOperationException("resetPersonalBest");
+    }
+
     final class Bootstrap {
         public List<Weekly> weeklyChallenges = new ArrayList<Weekly>();
         public String weekEndsAt;

@@ -50,3 +50,55 @@ export async function playerBests(userId: number) {
     build: x.id, name: x.name, timeMs: x.time_ms, setAt: x.set_at, rank: x.rank, players: x.players,
   }));
 }
+
+/** A Speed Builders build id as the mod and server write them: "eclipse_hard". */
+export const BUILD_ID = /^[a-z0-9_]{1,48}$/;
+
+interface Queryable { query(sql: string, params?: unknown[]): Promise<{ rows: any[]; rowCount: number | null }> }
+
+export interface ResetResult {
+  build: string;
+  removedMs: number | null;   // the best that was cleared, or null if the player had none on this build
+  heldRecord: boolean;        // it was the Better Battle world record
+  record: { build: string; name: string; holder: string | null; timeMs: number } | null;   // the record now, if any
+}
+
+/** The fastest time on one build that counts as its record (flagged accounts never hold one). */
+async function recordFor(client: Queryable, buildId: string) {
+  const r = await client.query(
+    `SELECT p.user_id, p.time_ms, u.mc_name, b.name FROM spb_personal_bests p
+     JOIN users u ON u.id = p.user_id JOIN spb_builds b ON b.id = p.build_id
+     WHERE p.build_id = $1 AND NOT u.flagged ORDER BY p.time_ms, p.set_at LIMIT 1`, [buildId]);
+  return r.rows[0] as { user_id: number | string; time_ms: number; mc_name: string | null; name: string } | undefined;
+}
+
+/**
+ * Clears one player's own best on one build (/bb pb reset), e.g. a time the mod filed under the wrong build.
+ * Records are worked out from the bests, so the next fastest player's time becomes the record by itself; the
+ * new one is returned for the mod's timer. Games played before the reset can't set a best on the build again.
+ * Run inside a transaction.
+ */
+export async function resetPersonalBest(client: Queryable, userId: number, buildId: string): Promise<ResetResult> {
+  const before = await recordFor(client, buildId);
+  const del = await client.query(
+    "DELETE FROM spb_personal_bests WHERE user_id = $1 AND build_id = $2 RETURNING time_ms", [userId, buildId]);
+  const removedMs: number | null = del.rows[0]?.time_ms ?? null;
+  await client.query(
+    `INSERT INTO spb_best_resets (user_id, build_id, removed_ms, reset_at) VALUES ($1, $2, $3, now())
+     ON CONFLICT (user_id, build_id) DO UPDATE SET removed_ms = EXCLUDED.removed_ms, reset_at = EXCLUDED.reset_at`,
+    [userId, buildId, removedMs]);
+  const heldRecord = removedMs !== null && before !== undefined && Number(before.user_id) === userId;
+  const after = await recordFor(client, buildId);
+  return {
+    build: buildId,
+    removedMs,
+    heldRecord,
+    record: after ? { build: buildId, name: after.name, holder: after.mc_name, timeMs: after.time_ms } : null,
+  };
+}
+
+/** A game played before the player cleared their best on a build doesn't set a best there again. */
+export function blockedByReset(resetAt: Date | string | null | undefined, playedAt: Date | string): boolean {
+  if (!resetAt) return false;
+  return new Date(playedAt).getTime() <= new Date(resetAt).getTime();
+}

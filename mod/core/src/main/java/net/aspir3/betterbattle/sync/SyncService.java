@@ -284,6 +284,48 @@ public final class SyncService {
         });
     }
 
+    /**
+     * /bb pb reset: clears this player's best on one build on the server too (the PC's copy is already gone).
+     * Games still waiting to upload go first; the server won't let a game from before the reset bring the time back.
+     */
+    public void resetPersonalBest(final String buildId, final String shownName) {
+        exec.execute(new Runnable() {
+            public void run() {
+                if (stopped) return;
+                try {
+                    nextAttemptAt = 0;
+                    tick(false);
+                    ensureToken();
+                    ApiClient.BestReset r = api.resetPersonalBest(buildId);
+                    List<String> out = new ArrayList<String>();
+                    out.add(r.removedMs == null
+                        ? "§d§lBetter Battle §8» §7The website had no best of yours on §f" + shownName + "§7."
+                        : "§d§lBetter Battle §8» §7Removed §f" + net.aspir3.betterbattle.game.SpbTracker.seconds(r.removedMs) + "§7 on §f" + shownName + "§7 from the website too.");
+                    if (r.heldRecord) {
+                        out.add(r.record == null
+                            ? "§7That was the record; nobody else has a time on it yet."
+                            : "§7That was the record: it goes back to §f" + net.aspir3.betterbattle.game.SpbTracker.seconds(r.record.timeMs)
+                                + (r.record.holder == null ? "" : " §7by §f" + r.record.holder) + "§7.");
+                    }
+                    try {
+                        if (r.record == null) db.setWorldRecord(buildId, null, null, null);
+                        else db.setWorldRecord(buildId, r.record.name, r.record.holder, r.record.timeMs);
+                    } catch (Exception ignored) {
+                    }
+                    listener.lines(out);
+                } catch (UnsupportedOperationException e) {
+                    listener.manualResult(false, "Cleared on this PC. The stats server can't clear bests yet; try again after it updates.");
+                } catch (ApiClient.Unauthorized e) {
+                    try { db.setMeta("token", null); } catch (Exception ignored) { }
+                    listener.manualResult(false, "Cleared on this PC. Couldn't reach the website: login expired. Run the command again.");
+                } catch (Exception e) {
+                    listener.manualResult(false, "Cleared on this PC. Couldn't clear it on the website: " + explain(e)
+                        + ". Run the command again to retry.");
+                }
+            }
+        });
+    }
+
     /** /bb compare: this player next to another one. */
     public void compare(final String name) {
         exec.execute(new Runnable() {

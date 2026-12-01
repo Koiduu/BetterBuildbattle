@@ -526,6 +526,91 @@ public final class BetterBattle {
     }
 
     /** /bb compare name */
+    private static final String PB_PREFIX = "§d§lBetter Battle §8» §7";
+    private static final java.util.regex.Pattern DIFFICULTY_SUFFIX = java.util.regex.Pattern.compile(".+_(simple|easy|medium|hard|insane)$");
+
+    /** /bb pb: your Speed Builders bests, with the id /bb pb reset takes. */
+    public void listPersonalBests() {
+        LocalDatabase d = db;
+        if (d == null) {
+            platform.chat(PB_PREFIX + "Join Hypixel first, then run §b/bb pb§7 again.");
+            return;
+        }
+        List<String[]> bests;
+        try { bests = d.personalBests(); } catch (Exception e) { platform.chat(PB_PREFIX + "Couldn't read your bests: " + e.getMessage()); return; }
+        if (bests.isEmpty()) {
+            platform.chat(PB_PREFIX + "No Speed Builders bests yet.");
+            return;
+        }
+        platform.chat(PB_PREFIX + "Your Speed Builders bests §8(§7/bb pb reset <build>§8 clears a wrong one)");
+        for (String[] b : bests) {
+            platform.chat("§8 - §f" + (b[1] == null ? b[0] : b[1]) + " §7" + SpbTracker.seconds(Long.parseLong(b[2])) + " §8" + b[0]);
+        }
+    }
+
+    /**
+     * The builds a /bb pb reset query means, from your bests: an exact id ("eclipse_hard") or a name with or without
+     * its difficulty ("Eclipse", "eclipse hard"). Every match, so "eclipse" on two difficulties asks which one.
+     */
+    public static List<String> matchBuilds(List<String> bestIds, String query) {
+        List<String> out = new ArrayList<String>();
+        String q = SpbTracker.buildId(query == null ? "" : query);
+        for (String id : bestIds) {
+            if (id.equals(q)) {
+                out.clear();
+                out.add(id);
+                return out;
+            }
+            if (id.startsWith(q + "_") && id.substring(q.length() + 1).matches("simple|easy|medium|hard|insane")) out.add(id);
+        }
+        return out;
+    }
+
+    /** /bb pb reset <build>: clears your best on one build here and on the website, so a wrong time stops counting. */
+    public void resetPersonalBest(String query) {
+        LocalDatabase d = db;
+        if (d == null || sync == null) {
+            platform.chat(PB_PREFIX + "Join Hypixel first, then run §b/bb pb reset§7 again.");
+            return;
+        }
+        if (game != null && game.spb() != null) {
+            platform.chat(PB_PREFIX + "Finish this Speed Builders game first.");   // its rounds are still being saved
+            return;
+        }
+        List<String[]> bests;
+        try { bests = d.personalBests(); } catch (Exception e) { platform.chat(PB_PREFIX + "Couldn't read your bests: " + e.getMessage()); return; }
+        List<String> ids = new ArrayList<String>();
+        for (String[] b : bests) ids.add(b[0]);
+        List<String> found = matchBuilds(ids, query);
+        String id;
+        if (found.size() == 1) {
+            id = found.get(0);
+        } else if (found.size() > 1) {
+            platform.chat(PB_PREFIX + "More than one build is called that. Pick one:");
+            for (String f : found) platform.chat("§8 - §b/bb pb reset " + f);
+            return;
+        } else if (DIFFICULTY_SUFFIX.matcher(SpbTracker.buildId(query)).matches()) {
+            id = SpbTracker.buildId(query);   // no best here, but maybe still one on the website
+        } else {
+            platform.chat(PB_PREFIX + "You have no best on §f" + query + "§7. §b/bb pb§7 lists them.");
+            return;
+        }
+        String shown = id;
+        for (String[] b : bests) if (b[0].equals(id) && b[1] != null) shown = b[1];
+        Long removed;
+        try {
+            removed = d.deletePersonalBest(id);
+        } catch (Exception e) {
+            platform.chat(PB_PREFIX + "Couldn't clear it: " + e.getMessage());
+            return;
+        }
+        debug("pb reset: " + id + " (was " + removed + ")");
+        platform.chat(PB_PREFIX + (removed == null
+            ? "No best of yours on §f" + shown + "§7 on this PC. Checking the website..."
+            : "Cleared your best on §f" + shown + " §7(" + SpbTracker.seconds(removed) + "). Your next perfect build there sets a new one."));
+        sync.resetPersonalBest(id, shown);
+    }
+
     public void compare(String name) {
         if (sync == null) {
             platform.chat("\u00a7d\u00a7lBetter Battle \u00a78\u00bb \u00a77Join Hypixel first, then run \u00a7b/bb compare\u00a77 again.");
@@ -636,6 +721,7 @@ public final class BetterBattle {
         out.add("\u00a7b/bb settings \u00a77Switch features on and off, including Low-end mode");
         out.add("\u00a7b/bb sync \u00a77Upload your games now");
         out.add("\u00a7b/bb link <code> \u00a77Connect your website account");
+        out.add("\u00a7b/bb pb [reset <build>] \u00a77Your Speed Builders bests; clear a wrong one");
         out.add("\u00a7b/bb report [what went wrong] \u00a77Send a bug report");
         out.add("\u00a7b/bb debug \u00a77Turn the debug log on or off");
         return out;

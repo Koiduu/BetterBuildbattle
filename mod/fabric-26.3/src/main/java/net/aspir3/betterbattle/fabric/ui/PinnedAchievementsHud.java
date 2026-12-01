@@ -34,7 +34,7 @@ public final class PinnedAchievementsHud {
             database = core.db();
         }
         int x = 6, y = 6, width = 180;
-        if (SpbTimerToast.showing() && graphics.guiWidth() < width + 162) y = 60;
+        if (SpbTimerToast.showing(Compat.toasts(client)) && graphics.guiWidth() < width + 162) y = 60;
         for (String id : pins) {
             Catalog.Entry entry = Catalog.get(id);
             if (entry == null || view.hidden(entry) || view.unlocked.containsKey(id)) continue;
