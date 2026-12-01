@@ -31,7 +31,13 @@ public final class ChatParser {
         /** "1st - 7": the next chat line is that player's name. */
         PODIUM,
         /** Hypixel /nick: on, with the nick, and back off. */
-        NICK_ON, NICK_SET, NICK_RESET
+        NICK_ON, NICK_SET, NICK_RESET,
+        /** "[MVP++] Koidu enabled Private Game" / "disabled": the party leader's toggle, before the game. */
+        PRIVATE_GAME_ON, PRIVATE_GAME_OFF,
+        /** You left, were kicked, or the party ended: its Private Game setting no longer applies. */
+        PARTY_GONE,
+        /** Any game line naming a private game ("Everyone else in your private game has left..."). */
+        PRIVATE_GAME_HINT
     }
 
     public static final class Event {

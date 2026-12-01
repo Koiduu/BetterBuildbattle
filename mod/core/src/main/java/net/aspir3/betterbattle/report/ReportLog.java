@@ -47,6 +47,9 @@ public final class ReportLog {
                 return "(nick changed)";
             }
             if (e.type == ChatParser.Type.VOTE || e.type == ChatParser.Type.PODIUM) return line;
+            // Party lines name party members; reports leave party messages out
+            if (e.type == ChatParser.Type.PRIVATE_GAME_ON || e.type == ChatParser.Type.PRIVATE_GAME_OFF) return "(private game setting changed)";
+            if (e.type == ChatParser.Type.PARTY_GONE) return null;
         }
         for (String p : SOCIAL_PREFIXES) if (line.startsWith(p)) return null;
         if (line.contains(": ")) {
