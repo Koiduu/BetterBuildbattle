@@ -150,6 +150,7 @@ public class BetterBattleForge implements Platform {
         if (!event.world.isRemote || !core.active()) return;
         Minecraft mc = Minecraft.getMinecraft();
         if (event.entityPlayer != mc.thePlayer) return;
+        if (event.action != PlayerInteractEvent.Action.RIGHT_CLICK_AIR) core.onOwnClick();
         if (event.action == PlayerInteractEvent.Action.LEFT_CLICK_BLOCK) {
             // Left-clicking a block breaks it. Measure Twice and Speed Builders precision count these.
             if (!event.world.isAirBlock(event.pos)) core.game().onOwnBlockBroken();

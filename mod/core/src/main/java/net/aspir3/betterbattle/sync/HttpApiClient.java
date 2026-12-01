@@ -295,6 +295,33 @@ public final class HttpApiClient implements ApiClient {
         }
     }
 
+    public void cpsRuns(List<net.aspir3.betterbattle.game.ClickWatch.Run> runs) throws Exception {
+        List<Map<String, Object>> out = new ArrayList<Map<String, Object>>();
+        for (net.aspir3.betterbattle.game.ClickWatch.Run r : runs) {
+            Map<String, Object> o = new LinkedHashMap<String, Object>();
+            o.put("startedAt", r.startedAt);
+            o.put("seconds", Math.min(3600, r.seconds));
+            o.put("clicks", r.clicks);
+            o.put("avgCps", r.avgCps);
+            o.put("minCps", r.minCps);
+            o.put("maxCps", r.maxCps);
+            o.put("intervalMeanMs", r.intervalMeanMs);
+            o.put("intervalSdMs", r.intervalSdMs);
+            o.put("mode", r.mode);
+            out.add(o);
+        }
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("modVersion", modVersion);
+        body.put("mcVersion", mcVersion);
+        body.put("runs", out);
+        try {
+            post("/mod/cps", gson.toJson(body));
+        } catch (Exception e) {
+            if (String.valueOf(e.getMessage()).startsWith("HTTP 404")) return;   // older server
+            throw e;
+        }
+    }
+
     private static final class HeadsReply {
         List<net.aspir3.betterbattle.heads.MyHeads.Entry> heads;
     }

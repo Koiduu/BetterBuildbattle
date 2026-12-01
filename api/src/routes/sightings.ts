@@ -6,8 +6,9 @@ import { z } from "zod";
 import { Router, fail, type Req } from "../http";
 import { queuePlayers } from "../jobs/crawler";
 import { rateLimit } from "../plugins/auth";
+import { cpsBotRoutes } from "./cpsWatch";
 
-function requireSightingsToken(req: Req) {
+export function requireSightingsToken(req: Req) {
   const expected = process.env.SIGHTINGS_TOKEN ?? "";
   const given = String(req.headers["x-sightings-token"] ?? "");
   const ok = expected.length >= 16 && given.length === expected.length &&
@@ -24,6 +25,7 @@ const SightingsIn = z.object({
 });
 
 export function sightingRoutes(app: Router) {
+  cpsBotRoutes(app);   // autoclick flags for AspireBot, behind the same token
   app.post("/sightings", [requireSightingsToken, rateLimit(60, 60_000, "/sightings")], async (req) => {
     const body = SightingsIn.parse(req.body);
     const uuids = [...new Set(body.players.map((p) => p.uuid.toLowerCase()))];
