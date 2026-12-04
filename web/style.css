@@ -973,3 +973,11 @@ tr.lb-hit td { background: rgba(255,170,0,.14); }
 .lb-pick select { width: 340px; max-width: 100%; }
 .lb-bar .pager { margin-left: auto; }
 .lb-pick .lb-periods { margin-left: 0; }
+
+/* Install page: download options */
+.download-options .option { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 6px; cursor: pointer; }
+.download-options .option input { margin-top: 4px; accent-color: var(--gold); }
+.download-options .option > span { display: flex; flex-direction: column; gap: 2px; }
+.download-options .why { margin-top: 8px; }
+.download-options .why summary { cursor: pointer; color: var(--gold); }
+.download-options .why p { margin: 8px 0 0; }

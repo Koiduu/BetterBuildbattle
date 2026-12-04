@@ -5,15 +5,16 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import { Router, fail, type Req } from "../http";
 import { queuePlayers } from "../jobs/crawler";
-import { rateLimit } from "../plugins/auth";
+import { checkTokenLockout, rateLimit, recordTokenFailure } from "../plugins/auth";
 import { cpsBotRoutes } from "./cpsWatch";
 
 export function requireSightingsToken(req: Req) {
+  checkTokenLockout("sightings", req);
   const expected = process.env.SIGHTINGS_TOKEN ?? "";
   const given = String(req.headers["x-sightings-token"] ?? "");
   const ok = expected.length >= 16 && given.length === expected.length &&
     crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
-  if (!ok) fail(404, "not_found");
+  if (!ok) { recordTokenFailure("sightings", req); fail(404, "not_found"); }
 }
 
 const SightingsIn = z.object({

@@ -181,7 +181,7 @@ export function accountRoutes(app: Router) {
     return getMe(row.id);
   });
 
-  app.post("/auth/logout", async (req) => {
+  app.post("/auth/logout", [rateLimit(20, 60_000, "/auth/logout")], async (req) => {
     await endWebSession(req);
     return { ok: true };
   });
@@ -234,7 +234,7 @@ export function accountRoutes(app: Router) {
     return getMe(userId);
   });
 
-  app.get("/auth/discord", async (req) => {
+  app.get("/auth/discord", [rateLimit(20, 10 * 60_000, "/auth/discord")], async (req) => {
     if (!configuredDiscord()) return new Redirect("/login?error=discord_off");
     const state = crypto.randomBytes(32).toString("base64url");
     oauthCookie(req, state);
@@ -250,7 +250,7 @@ export function accountRoutes(app: Router) {
     return new Redirect(url.toString());
   });
 
-  app.get("/auth/discord/callback", async (req) => {
+  app.get("/auth/discord/callback", [rateLimit(20, 10 * 60_000, "/auth/discord/callback")], async (req) => {
     try {
       const profile = await discordUser(req);
       if (!profile) return loginRedirect("discord");
@@ -295,7 +295,7 @@ export function accountRoutes(app: Router) {
     const [
       sessions, matches, matchVotes, pinnedMatches, userStats, userProgress,
       userAchievements, userWeeklyChallenges, userThemes, spbPersonalBests,
-      rankSnapshots, linkCodes, dailyActivity, bugReports, customHeads, buildReplays, aiConsentLog,
+      rankSnapshots, linkCodes, dailyActivity, bugReports, customHeads, buildReplays, aiConsentLog, clickRateFlags,
     ] = await Promise.all([
       pool.query(
         `SELECT id, kind, mod_version, mc_version, expires_at, created_at
@@ -321,6 +321,9 @@ export function accountRoutes(app: Router) {
                 block_count, format, encode(blocks, 'base64') AS blocks_base64, visibility, created_at
          FROM build_replays WHERE user_id = $1 ORDER BY played_at`, [userId]),
       pool.query("SELECT allowed, changed_at FROM ai_consent_log WHERE user_id = $1 ORDER BY changed_at", [userId]),
+      pool.query(
+        `SELECT mode, started_at, seconds, clicks, avg_cps, min_cps, max_cps, interval_mean_ms, interval_sd_ms, mod_version, created_at
+         FROM cps_flags WHERE user_id = $1 ORDER BY started_at`, [userId]),
     ]);
     req.reply.headers["content-disposition"] = 'attachment; filename="better-battle-data.json"';
     return {
@@ -343,6 +346,7 @@ export function accountRoutes(app: Router) {
         rankSnapshots: rankSnapshots.rows,
         linkCodes: linkCodes.rows,
         bugReports: bugReports.rows,
+        clickRateFlags: clickRateFlags.rows,
         dailyActivity: dailyActivity.rows,
         customHeads: customHeads.rows,
         buildReplays: buildReplays.rows,
@@ -409,7 +413,7 @@ export function accountRoutes(app: Router) {
     return { ok: true };
   });
 
-  app.put("/me", [requireWebSession], async (req) => {
+  app.put("/me", [requireWebSession, rateLimit(20, 60_000, "PUT /me")], async (req) => {
     const { bio } = z.object({ bio: z.string().trim().max(1000).nullable() }).parse(req.body);
     if (flaggedWord(bio)) fail(400, "inappropriate");
     await pool.query("UPDATE users SET bio = $2 WHERE id = $1", [req.user.id, bio?.trim() || null]);
@@ -417,7 +421,7 @@ export function accountRoutes(app: Router) {
   });
 
   // Voice chat is opt-in: off until the player turns it on here. Turning it off leaves any call straight away.
-  app.put("/me/voice", [requireWebSession], async (req) => {
+  app.put("/me/voice", [requireWebSession, rateLimit(20, 60_000, "/me/voice")], async (req) => {
     const { enabled } = z.object({ enabled: z.boolean() }).parse(req.body);
     await pool.query(
       "UPDATE users SET voice_enabled_at = CASE WHEN $2 THEN COALESCE(voice_enabled_at, now()) END WHERE id = $1",
@@ -426,7 +430,7 @@ export function accountRoutes(app: Router) {
     return getMe(req.user.id);
   });
 
-  app.post("/me/link-code", [requireWebSession], async (req) => {
+  app.post("/me/link-code", [requireWebSession, rateLimit(10, 10 * 60_000, "/me/link-code")], async (req) => {
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
@@ -462,7 +466,7 @@ export function accountRoutes(app: Router) {
     return { ok: true, account: account.rows[0].email ?? account.rows[0].discord_name };
   });
 
-  app.post("/me/claim/hypixel", [requireWebSession], async (req) => {
+  app.post("/me/claim/hypixel", [requireWebSession, rateLimit(5, 10 * 60_000, "/me/claim/hypixel")], async (req) => {
     const { name } = z.object({ name: z.string().trim().min(1).max(16) }).parse(req.body);
     const account = await pool.query("SELECT discord_name FROM users WHERE id = $1", [req.user.id]);
     const discordName = account.rows[0]?.discord_name as string | undefined;
@@ -488,7 +492,7 @@ export function accountRoutes(app: Router) {
 
   app.get("/me/pins", [requireWebSession], async (req) => getPins(req.user.id));
 
-  app.put("/me/pins", [requireWebSession], async (req) => {
+  app.put("/me/pins", [requireWebSession, rateLimit(30, 60_000, "PUT /me/pins")], async (req) => {
     const { matchIds } = z.object({
       matchIds: z.array(z.string().uuid()).max(20)
         .refine((ids) => new Set(ids.map((id) => id.toLowerCase())).size === ids.length),

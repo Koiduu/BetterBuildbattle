@@ -56,6 +56,13 @@ public final class Config {
     public boolean lobbyNotifications = true;
     /** For slower PCs: far fewer heads drawn at once in the Head Database, which is the heaviest screen. */
     public boolean lowEndMode = false;
+    /**
+     * Sync with battle.aspir3.net: uploads games, My heads, /bb rank, crews, lobbies, voice and teammate pings.
+     * Logging in uses Minecraft's own login check (the token goes to Mojang's session server, never to us).
+     * Off: the mod never touches the login token and keeps everything on this PC. A download chosen
+     * with this off on the website sets it off the first time the mod starts (see DOWNLOAD_DEFAULTS).
+     */
+    public boolean onlineFeatures = true;
     /** Guess the Build: a private marker on players whose guessing looks unusual, with the evidence. */
     public boolean gtbMarkers = true;
     /** Teams only: callouts and block markers to and from a teammate who also has Better Battle. */
@@ -102,6 +109,7 @@ public final class Config {
 
     /** Everything the Settings screen lets you switch, in order. */
     public static final java.util.List<Toggle> TOGGLES = java.util.Collections.unmodifiableList(java.util.Arrays.asList(
+        new Toggle("onlineFeatures", "Online features", "Sync games, My heads, rank, crews and lobbies. Uses Minecraft's login check with Mojang. Applies when you next join"),
         new Toggle("uiTheme", "Better Battle look", "Dark menus in the colours of battle.aspir3.net (reloads textures)"),
         new Toggle("lowEndMode", "Low-end mode", "Fewer heads on screen at once in the Head Database, for slower PCs"),
         new Toggle("roundScreenshots", "Round screenshots", "Save a picture of your build each round, kept for 15 days (/bb shots)"),
@@ -126,6 +134,7 @@ public final class Config {
 
     public static Config load(File dir) {
         File f = new File(dir, "config.json");
+        boolean firstRun = !f.exists();
         Config c = null;
         if (f.exists()) {
             try (Reader r = new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8)) {
@@ -135,10 +144,25 @@ public final class Config {
             }
         }
         if (c == null) c = new Config();
+        if (firstRun) c.applyDownloadDefaults();
         c.file = f;
         c.normalizePins();
         c.save();
         return c;
+    }
+
+    /** Written into the jar by battle.aspir3.net when a player customises the download. Absent in a normal jar. */
+    public static final String DOWNLOAD_DEFAULTS = "/betterbattle-download.json";
+
+    private void applyDownloadDefaults() {
+        java.io.InputStream in = Config.class.getResourceAsStream(DOWNLOAD_DEFAULTS);
+        if (in == null) return;
+        try (Reader r = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+            com.google.gson.JsonObject o = new Gson().fromJson(r, com.google.gson.JsonObject.class);
+            if (o != null && o.has("online") && o.get("online").isJsonPrimitive()) onlineFeatures = o.get("online").getAsBoolean();
+        } catch (Exception ignored) {
+            // a broken file leaves the normal defaults
+        }
     }
 
     public synchronized java.util.List<String> pinnedAchievements() {

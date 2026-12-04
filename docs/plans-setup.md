@@ -13,6 +13,12 @@ add things on the website and in Discord.
    application* on the [Hypixel Developer Dashboard](https://developer.hypixel.net), and the monetisation must not be
    "unfair". Register it and describe the plans. One perk depends on Hypixel data: the all-leaderboards position list.
    If Hypixel objects, move `leaderboardPositions` to `"free"` in `plans.ts` (one line).
+   Checked against the policy dated 18 November 2026: a free tier is required (Builder is free), anything paid that
+   shows API data must be *transformative* (adds new insight, not a re-skin of raw stats), and subscriptions are an
+   allowed way to monetise. Hypixel's general Terms of Service still describe a non-commercial licence, and the
+   policy says to contact Hypixel Support when unsure, so **ask Support in writing before launch** and keep the reply.
+   The same policy says projects shouldn't do "automated data collection at scale" or exist to track specific
+   players: mention the global ranking crawler (`api/src/jobs/crawler.ts`) in that message too.
 2. **Mojang.** The Minecraft EULA says mods can't be sold. That is why no plan changes the mod. Keep it that way, keep
    "Minecraft" out of the product's name, and keep the "not an official Minecraft product" line in the footer.
    Read the current [Usage Guidelines](https://www.minecraft.net/usage-guidelines) yourself before launch.
@@ -29,6 +35,9 @@ add things on the website and in Discord.
 3. **Settings → Billing → Customer portal**: switch it on, allow cancelling, and allow switching between the two
    products (that is how people upgrade or downgrade).
 4. Put the values in `.env` (see `.env.example`) and run `bb restart`.
+   For VAT and sales tax, switch on **Stripe Tax** (Settings → Tax), add where you're registered, then set
+   `STRIPE_AUTOMATIC_TAX=1`. Selling digital subscriptions to people in the EU or UK can mean VAT from the first
+   sale, depending on where you live; Stripe Tax shows which registrations you need.
 5. Test with Stripe's test mode first: use `sk_test_...` keys, test price IDs and card `4242 4242 4242 4242`.
 
 How it works: the site sends people to Stripe's own checkout page, so card details never reach this server. Stripe

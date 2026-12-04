@@ -234,12 +234,15 @@ public final class BetterBattle {
         try {
             playerName = name;
             db = new LocalDatabase(dir.getParentFile(), uuid.toString());
-            HttpApiClient api = new HttpApiClient(config.apiBase, modVersion, mcVersion);
-            sync = new SyncService(db, api, name, new SyncListener());
             replays = new ReplayStore(new File(new File(dir, "replays"), uuid.toString()));
             replays.prune(System.currentTimeMillis());
-            sync.setReplays(replays);
-            pings = new net.aspir3.betterbattle.pings.TeammatePings(new PingTransport(api), new PingListener());
+            // Online features off: no sync, so the mod never asks Mojang to check the login and never reads the token.
+            if (config.onlineFeatures) {
+                HttpApiClient api = new HttpApiClient(config.apiBase, modVersion, mcVersion);
+                sync = new SyncService(db, api, name, new SyncListener());
+                sync.setReplays(replays);
+                pings = new net.aspir3.betterbattle.pings.TeammatePings(new PingTransport(api), new PingListener());
+            }
             game = new GameStateMachine(parser, new GameListener(), mcVersion, name);
             game.setSpbRecords(new LocalRecords());
             game.setNick(nicked, nick);
@@ -252,7 +255,7 @@ public final class BetterBattle {
                     config.save();
                 }
             }
-            sync.start();
+            if (sync != null) sync.start();
             if (config.debug) openDebugLog();
             debug("joined " + address + " as " + name);
         } catch (Exception e) {
@@ -532,8 +535,16 @@ public final class BetterBattle {
         }
     }
 
+    /** Online features are off in Settings: says so and returns true, instead of the "join Hypixel" hint. */
+    private boolean offlineOnly() {
+        if (config.onlineFeatures) return false;
+        platform.chat("§d§lBetter Battle §8» §7Online features are off. Turn them on in Settings, then rejoin.");
+        return true;
+    }
+
     /** /bb rank */
     public void rank() {
+        if (offlineOnly()) return;
         if (sync == null) {
             platform.chat("\u00a7d\u00a7lBetter Battle \u00a78\u00bb \u00a77Join Hypixel first, then run \u00a7b/bb rank\u00a77 again.");
             return;
@@ -548,6 +559,7 @@ public final class BetterBattle {
 
     /** /bb compare name */
     public void compare(String name) {
+        if (offlineOnly()) return;
         if (sync == null) {
             platform.chat("\u00a7d\u00a7lBetter Battle \u00a78\u00bb \u00a77Join Hypixel first, then run \u00a7b/bb compare\u00a77 again.");
             return;
@@ -575,6 +587,7 @@ public final class BetterBattle {
 
     /** Pressing Voice with these teammates or party members. */
     public void voice(List<String> names) {
+        if (offlineOnly()) return;
         if (sync == null) {
             platform.chat(VOICE_PREFIX + "Join Hypixel first, then press Voice again.");
             return;
@@ -608,6 +621,7 @@ public final class BetterBattle {
 
     /** /bb crew */
     public void crew() {
+        if (offlineOnly()) return;
         if (sync == null) {
             platform.chat("\u00a7d\u00a7lBetter Battle \u00a78\u00bb \u00a77Join Hypixel first, then run \u00a7b/bb crew\u00a77 again.");
             return;
@@ -681,6 +695,7 @@ public final class BetterBattle {
     }
 
     public void syncNow() {
+        if (offlineOnly()) return;
         if (sync != null) sync.syncNow();
     }
 
@@ -689,6 +704,7 @@ public final class BetterBattle {
      * Never chat: ReportLog leaves out anything a person wrote before it is kept.
      */
     public void sendReport(String note) {
+        if (offlineOnly()) return;
         if (sync == null) {
             platform.chat("§d§lBetter Battle §8» §7Join Hypixel first, then run §b/bb report§7 again.");
             return;
@@ -704,6 +720,7 @@ public final class BetterBattle {
 
     /** /bb link CODE, with the code from the website's account page. */
     public void link(String code) {
+        if (offlineOnly()) return;
         if (sync != null) sync.link(code.trim().toUpperCase());
     }
 

@@ -269,7 +269,7 @@ export function crewRoutes(app: Router) {
     }
   });
 
-  app.post("/crews/:tag/leave", [requireWebSession], async (req) => {
+  app.post("/crews/:tag/leave", [requireWebSession, rateLimit(10, 60_000, "/crews/leave")], async (req) => {
     const crew = await crewByTag(TAG.parse(req.params.tag));
     if (!crew) return fail(404, "not_found");
     const role = await roleIn(req, crew.id);
@@ -343,7 +343,7 @@ export function crewRoutes(app: Router) {
     return { invite: r.rows[0].invite_code };
   });
 
-  app.delete("/crews/:tag", [requireWebSession], async (req) => {
+  app.delete("/crews/:tag", [requireWebSession, rateLimit(10, 60_000, "DELETE /crews")], async (req) => {
     const crew = await crewByTag(TAG.parse(req.params.tag));
     if (!crew) return fail(404, "not_found");
     if (await roleIn(req, crew.id) !== "owner") fail(403, "owner_only");

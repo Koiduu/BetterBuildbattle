@@ -6,15 +6,17 @@ import { pool } from "../db/pool";
 import { announcePlanChange } from "../services/stripe";
 import { planOf } from "../lib/plans";
 import { gtbAdminRoutes } from "./gtbWatch";
+import { checkTokenLockout, recordTokenFailure } from "../plugins/auth";
 
 const VOTES = ["super_poop", "poop", "meh", "ok", "good", "epic", "legendary"] as const;
 
 export function requireAdmin(req: Req) {
+  checkTokenLockout("admin", req);
   const expected = process.env.ADMIN_TOKEN ?? "";
   const given = String(req.headers["x-admin-token"] ?? "");
   const ok = expected.length >= 16 && given.length === expected.length &&
     crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
-  if (!ok) fail(404, "not_found");
+  if (!ok) { recordTokenFailure("admin", req); fail(404, "not_found"); }
 }
 
 export function adminRoutes(app: Router) {

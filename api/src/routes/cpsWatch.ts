@@ -1,5 +1,5 @@
 // Autoclick check: the mod sends long runs of 20+ clicks a second that its own player made, and AspireBot
-// picks them up to tell the owner. Nothing public reads cps_flags, and the player is never told.
+// picks them up to tell the owner. Nothing public reads cps_flags. The privacy page explains it, rows go after 90 days and are in the data download.
 import { z } from "zod";
 import { Router } from "../http";
 import { pool } from "../db/pool";
@@ -7,7 +7,7 @@ import { rateLimit, requireModToken } from "../plugins/auth";
 import { requireSightingsToken } from "./sightings";
 
 // The same bar as the mod's ClickWatch, checked again here so an older or edited client can't lower it
-export const CPS_WATCH = { minSeconds: 10, minAvgCps: 20 };
+export const CPS_WATCH = { minSeconds: 10, minAvgCps: 20, keepDays: 90 };
 
 const RunIn = z.object({
   startedAt: z.number().int().min(0),
@@ -33,6 +33,7 @@ export function cpsModRoutes(app: Router) {
     const me = await pool.query("SELECT mc_name FROM users WHERE id = $1", [req.user.id]);
     const name = me.rows[0]?.mc_name;
     if (!name) return { saved: 0 };
+    await pool.query("DELETE FROM cps_flags WHERE created_at < now() - $1::int * interval '1 day'", [CPS_WATCH.keepDays]);
     let saved = 0;
     const now = Date.now();
     for (const raw of body.runs) {

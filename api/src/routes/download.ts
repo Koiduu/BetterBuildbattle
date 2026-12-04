@@ -3,6 +3,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { fail, Raw, Router } from "../http";
 import { jarFor, latestRelease, type Asset, type Loader } from "../services/modRelease";
+import { customisedJar, downloadOptions } from "../services/jarOptions";
+import { rateLimit } from "../plugins/auth";
 
 const NOTES_TTL_MS = 60_000;
 const defaultWebDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../web");
@@ -66,14 +68,18 @@ export function downloadRoutes(api: Router, downloads: Router) {
     };
   });
 
-  downloads.get("/download/:loader", async ({ params }) => {
+  // A jar is several MiB: limit how often one visitor can pull it, so nobody can soak up the bandwidth.
+  downloads.get("/download/:loader", [rateLimit(30, 10 * 60_000, "/download")], async ({ params, query }) => {
     const loader = params.loader;
     if (loader !== "fabric" && loader !== "fabric262" && loader !== "fabric261" && loader !== "forge") return fail(404, "not_found");
     const jar = await jarFor(loader);
     if (!jar) return fail(503, "download_unavailable");
-    return new Raw(jar.body, "application/java-archive", {
-      "content-disposition": `attachment; filename="${jar.file}"`,
-      "x-checksum-sha256": jar.sha256,
+    // ?online=0: the same jar with betterbattle-download.json added, so the mod starts with online features off.
+    const options = downloadOptions(query);
+    const out = options ? customisedJar(jar, options) : jar;
+    return new Raw(out.body, "application/java-archive", {
+      "content-disposition": `attachment; filename="${out.file}"`,
+      "x-checksum-sha256": out.sha256,
       "cache-control": "no-cache",
     });
   });

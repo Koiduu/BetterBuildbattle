@@ -18,7 +18,7 @@ const API = "/bb/v1";
 const app = document.getElementById("app");
 watchReveals(app);
 elasticPage();
-const SUPPORT = { email: null, discord: "https://discord.gg/zgQcwWpkrq" };
+const SUPPORT = { email: "koidusupport@gmail.com", discord: "https://discord.gg/zgQcwWpkrq" };
 let flashNotice = null;
 let accountNotice = null;
 
@@ -186,7 +186,7 @@ function legalPage(name, content, showLastUpdated = true, updated = "13 November
 function privacyPage() {
   legalPage("Privacy", `
     <section><h2>Who runs Better Battle</h2>
-      <p>Better Battle is a hobby project run by Koidu, not a company. It is not affiliated with Hypixel, Mojang or Microsoft.</p></section>
+      <p>Better Battle is a hobby project run by Koidu, not a company. It is not affiliated with Hypixel, Mojang or Microsoft. Koidu decides how the data on this page is used. Contact: <a href="mailto:koidusupport@gmail.com">koidusupport@gmail.com</a> or the Discord linked below.</p></section>
     <section id="ai-disclosure"><h2>Use of AI</h2>
       <p>Message by Koidu. This project does contain AI-generated material, and the use of Claude and Devin AI was used when creating this project. If you are against this, I fully understand if you decide not to use it.</p></section>
     <section><h2>Website accounts</h2>
@@ -197,7 +197,7 @@ function privacyPage() {
       <p>It stores moderation warnings with the Discord user ID, moderator ID, reason and time. It also stores support tickets with the Discord user ID, the topic you typed, and open and close times. The ticket conversation stays in Discord's private thread.</p>
       <p>The bot reads no other messages. Discord's own AutoMod filters messages.</p></section>
     <section><h2>Mod data</h2>
-      <p>When you log in with the mod, the server verifies your Minecraft name with Mojang's session server. The mod never sees or sends your Microsoft password.</p>
+      <p>When you log in with the mod, the server verifies your Minecraft name with Mojang's session server. Your game's login token goes only to Mojang, never to Better Battle, and the mod never sees or sends your Microsoft password. With <b>Online features</b> off (a choice on the Install page, or in the mod's Settings), the mod skips this login and sends nothing to Better Battle.</p>
       <p>Each sync sends your finished games: time, mode, theme, placement, player count, score, grade, duration, blocks placed and broken, palette, and your votes with the builder name. Votes are visible only to Better Battle admins and are used to check results. Syncs also send local achievement claims, mod and Minecraft version, and the names and UUIDs of players seen in your lobbies.</p>
       <p>For Speed Builders, each round adds the build's name, your time if you got a Perfect Build, accuracy, precision, and blocks placed and broken. Games also carry the names of any one-off challenges they met (used for weekly challenges), and Guess the Build games carry your number of correct guesses. You can stop saving votes, and turn off the timer, recap and other extras, in the mod's Settings screen.</p>
       <p>The mod also saves this information on your PC in a SQLite file. A <code>/bb debug</code> log stays on your PC unless you share it.</p></section>
@@ -207,6 +207,14 @@ function privacyPage() {
     <section><h2>AI training</h2>
       <p>Your Account page has a setting, "Allow my builds to be used to train AI models". It is off unless you turn it on, and you can change it at any time. We store your choice with the time you made it, and keep a record of each change.</p>
       <p>Nothing is trained on builds today. Replays are kept as theme, blocks and crowd score so that a training set could be made later. If that happens, it would only include builds of players who have the setting on at that time, without names or account details, and this page would be updated first. Turning it off keeps your builds out of anything made after that.</p></section>
+    <section id="click-rate"><h2>Click rate check</h2>
+      <p>To spot autoclickers, the mod counts how fast you click while you play. It counts clicks only: not where you click, what you build or anything you type. Normally nothing is sent.</p>
+      <p>If you click at an average of 20 or more clicks per second for at least 10 seconds, the mod sends a short summary of that stretch with your next sync: the game mode, when it started, how long it lasted, the number of clicks, the average, lowest and highest clicks per second, and the timing between clicks. It is linked to your account.</p>
+      <p>Only the site owner sees these summaries, through a private alert from our Discord bot. They are never public, never shown to other players, and never used on their own to punish anyone: the owner looks at them as a hint, together with other information. They are deleted after 90 days, or straight away if you delete your account, and are included when you download your data.</p></section>
+    <section id="unusual-guessing"><h2>Unusual guessing hints (Guess the Build)</h2>
+      <p>In Guess the Build, the mod notes when each <em>other</em> player guessed the word correctly: how long after the builder started, how many hint letters were showing, how soon after a letter appeared, and the word. It never keeps anything anyone typed. This is sent with the mod user's games and deleted after 90 days.</p>
+      <p>The server looks for guessing that is unusually fast or early. Nothing is shown about a player until there are at least 20 of their rounds from at least 3 different mod users, so one person can't single anyone out. Then mod users who have the "Unusual guessing hints" setting on see a small mark next to that player's name. The mark only means the timing looks unusual. It is not proof of cheating, and we never call anyone a cheater because of it. Nothing about it is shown on the website.</p>
+      <p>The site owner reviews these cases and can dismiss them, which removes the mark. Players this applies to don't need a Better Battle account. If you think you've been marked wrongly, or want your guessing data removed, contact us below and we will review it.</p></section>
     <section><h2>Bug reports (/bb report)</h2>
       <p>The mod keeps a short log of your last few games in memory so you can send it to us if something goes wrong. It is sent only when you type <code>/bb report</code>, never automatically, and it disappears when you close the game.</p>
       <p>A report contains the game's own messages (such as the theme, your score and place, votes you cast, rewards and who joined or left), the scoreboard, what the mod worked out from them, your mod and Minecraft versions, and anything you write after the command. It is linked to your Minecraft account.</p>
@@ -223,11 +231,13 @@ function privacyPage() {
       <p>Custom heads you paint are stored with your account, and the site owner looks at each one before it is used. Once approved, the drawing is uploaded to Mojang as the skin of a Better Battle Minecraft account, so Mojang can sign it as a head texture. The head's name and your account are not sent to Mojang. Deleting a head removes it from Better Battle; the texture itself stays on Mojang's servers.</p>
       <p>IP addresses are used only in memory for rate limiting and are never written to the database.</p></section>
     <section><h2>How long data stays</h2>
-      <p>Your Better Battle account data stays until you delete your account. Deleting removes your Better Battle data immediately. Public Hypixel stats in the global ranking stay unless you ask support to remove them. Login sessions expire after 30 days.</p></section>
+      <p>Your Better Battle account data stays until you delete your account. Deleting removes your Better Battle data immediately. Public Hypixel stats in the global ranking stay unless you ask support to remove them. Login sessions expire after 30 days. Click rate summaries, Guess the Build timings and bug reports are deleted after 90 days.</p></section>
+    <section id="legal-basis"><h2>Why we may use your data</h2>
+      <p>We use your account, games and profile to run the service you signed up for. We use public Hypixel stats, lobby sightings, click rate summaries and Guess the Build timings because we have a legitimate interest in fair rankings and in keeping cheating out of the community; you can object to this, and we will look at your request. AI training uses your builds only if you turn the setting on, and you can withdraw that at any time. Payments are handled to fulfil your plan.</p></section>
     <section><h2>Your choices and age</h2>
-      <p>You can delete your account or download a copy of your data from the Account page. To request a correction or removal of account data, contact us on Discord using the link below. Public Hypixel stats can also be removed on request.</p>
-      <p>You must be at least 13, or older if your country requires it, to make an account. If we learn that an account belongs to someone under 13, we delete it. Parents or guardians can ask us to do so on Discord.</p>
-      <p class="contact-block">${supportContact()}</p></section>`, true, "27 November 2026");
+      <p>You can delete your account or download a copy of your data from the Account page. To ask for a copy, a correction or removal of your data, or to object to how it is used, email <a href="mailto:koidusupport@gmail.com">koidusupport@gmail.com</a> or contact us on Discord. Public Hypixel stats can also be removed on request. If you live in the EU or UK and are not happy with our answer, you can complain to your local data protection authority.</p>
+      <p>You must be at least 13, or older if your country requires it, to make an account. If we learn that an account belongs to someone under 13, we delete it. Parents or guardians can ask us to do so by email or on Discord.</p>
+      <p class="contact-block">${supportContact()}</p></section>`, true, "4 December 2026");
 }
 
 function termsPage() {
@@ -241,7 +251,8 @@ function termsPage() {
     <section><h2>Profiles and bios</h2>
       <p>Bios must not be hateful, sexual or harassing, and must not contain personal information about other people. Bios that break this rule can be removed.</p></section>
     <section><h2>Using the mod</h2>
-      <p>Using the mod on Hypixel is at your own risk under Hypixel's rules. The mod reads chat and the scoreboard; it never plays for you.</p></section>
+      <p>Using the mod on Hypixel is at your own risk under Hypixel's rules. The mod reads chat and the scoreboard; it never plays for you.</p>
+      <p>To keep rankings fair, the mod includes a click rate check and, in Guess the Build, unusual guessing hints. The <a href="/privacy#click-rate" data-link>Privacy page</a> explains what they collect and who sees it.</p></section>
     <section><h2>Paid plans</h2>
       <p>The mod, achievements and rankings are free. Architect and Master Builder are optional monthly subscriptions that add cosmetic and statistics features on this website and in Discord. They never change anything inside a game and give no advantage in Build Battle.</p>
       <p>Payments are taken by Stripe. Better Battle never sees or stores your card details. A subscription renews every month until you cancel it, which you can do at any time from your Account page; you keep the plan until the end of the period you have paid for.</p>
@@ -249,7 +260,7 @@ function termsPage() {
       <p>Features can change over time. If a paid feature you rely on is removed, you can cancel and ask for a refund of the current period. If the service shuts down, subscriptions are cancelled and the unused part of the current period is refunded.</p>
       <p>Deleting your account cancels your subscription immediately. Accounts that break these terms can lose their plan without a refund.</p></section>
     <section><h2>Changes</h2>
-      <p>These terms can change. The date at the top shows the latest version.</p></section>`);
+      <p>These terms can change. The date at the top shows the latest version.</p></section>`, true, "4 December 2026");
 }
 
 function cookiesPage() {
