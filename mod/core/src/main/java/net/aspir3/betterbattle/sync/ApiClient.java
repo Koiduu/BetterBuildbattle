@@ -87,6 +87,11 @@ public interface ApiClient {
         throw new UnsupportedOperationException("gtbGuesses");
     }
 
+    /** Long runs of very fast clicking by this player. Older servers answer 404. */
+    default void cpsRuns(List<net.aspir3.betterbattle.game.ClickWatch.Run> runs) throws Exception {
+        throw new UnsupportedOperationException("cpsRuns");
+    }
+
     /**
      * Uploads one saved build (the player's own plot) for the website's 3D view. Returns the replay's id.
      * Throws "HTTP 404 ... match_not_found" while its game hasn't synced yet.

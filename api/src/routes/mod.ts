@@ -14,6 +14,7 @@ import { updateProgressBoards, updateModeWinRates } from "../services/boards";
 import { recordBroken, type RecordBroken } from "../lib/events";
 import { rankSummary, playerSummary } from "../services/modInfo";
 import { gtbModRoutes } from "./gtbWatch";
+import { cpsModRoutes } from "./cpsWatch";
 import { readyHeads } from "../services/customHeads";
 import { afterCrewSync, modCrewTag } from "../services/crews";
 
@@ -100,6 +101,7 @@ export function checkMatches(raw: unknown[]) {
 }
 
 export function modRoutes(app: Router) {
+  cpsModRoutes(app);
   gtbModRoutes(app);   // Guess the Build guess events, uploaded alongside the sync
 
   // ---- 1. Handshake: issue a random serverId ----

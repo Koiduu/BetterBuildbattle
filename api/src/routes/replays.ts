@@ -148,7 +148,7 @@ export function replayRoutes(app: Router) {
     return { id: req.params.id, visibility };
   });
 
-  app.delete("/me/replays/:id", [requireWebSession], async (req) => {
+  app.delete("/me/replays/:id", [requireWebSession, rateLimit(60, 60_000, "DELETE /me/replays")], async (req) => {
     if (!ID.test(req.params.id)) fail(404, "not_found");
     const r = await pool.query("DELETE FROM build_replays WHERE id = $1 AND user_id = $2", [req.params.id, req.user.id]);
     if (!r.rowCount) fail(404, "not_found");

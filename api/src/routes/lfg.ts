@@ -168,7 +168,7 @@ export function lfgRoutes(app: Router) {
   });
 
   // Step out of the waiting line. Registered before /:id/leave, which would otherwise catch it.
-  app.post("/mod/lfg/queue/leave", [requireModToken], async (req) => {
+  app.post("/mod/lfg/queue/leave", [requireModToken, rateLimit(30, 60_000, "/mod/lfg/queue/leave")], async (req) => {
     const r = await pool.query("DELETE FROM lfg_queue WHERE user_id = $1 RETURNING offer_until", [req.user.id]);
     if (r.rows[0]?.offer_until) await advanceQueue().catch(() => {});
     return { ok: true };

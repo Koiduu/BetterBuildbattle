@@ -5,14 +5,16 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import { Router, fail, type Req } from "../http";
 import { queuePlayers } from "../jobs/crawler";
-import { rateLimit } from "../plugins/auth";
+import { checkTokenLockout, rateLimit, recordTokenFailure } from "../plugins/auth";
+import { cpsBotRoutes } from "./cpsWatch";
 
-function requireSightingsToken(req: Req) {
+export function requireSightingsToken(req: Req) {
+  checkTokenLockout("sightings", req);
   const expected = process.env.SIGHTINGS_TOKEN ?? "";
   const given = String(req.headers["x-sightings-token"] ?? "");
   const ok = expected.length >= 16 && given.length === expected.length &&
     crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
-  if (!ok) fail(404, "not_found");
+  if (!ok) { recordTokenFailure("sightings", req); fail(404, "not_found"); }
 }
 
 const SightingsIn = z.object({
@@ -24,6 +26,7 @@ const SightingsIn = z.object({
 });
 
 export function sightingRoutes(app: Router) {
+  cpsBotRoutes(app);   // autoclick flags for AspireBot, behind the same token
   app.post("/sightings", [requireSightingsToken, rateLimit(60, 60_000, "/sightings")], async (req) => {
     const body = SightingsIn.parse(req.body);
     const uuids = [...new Set(body.players.map((p) => p.uuid.toLowerCase()))];

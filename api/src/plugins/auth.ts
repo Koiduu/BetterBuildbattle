@@ -92,3 +92,20 @@ export function rateLimit(max: number, windowMs: number, route?: string) {
   };
 }
 setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (v.reset < now) hits.delete(k); }, 60_000).unref();
+
+/**
+ * Lockout for secret-token checks (admin page, AspireBot's sightings token): after 10 wrong tokens from one IP in
+ * 15 minutes, that IP gets 429 for the rest of the window, even with the right token. Makes guessing hopeless.
+ */
+const tokenFailures = new Map<string, { n: number; reset: number }>();
+export function checkTokenLockout(kind: string, req: Req) {
+  const h = tokenFailures.get(kind + " " + req.ip);
+  if (h && h.reset > Date.now() && h.n >= 10) fail(429, "rate_limited");
+}
+export function recordTokenFailure(kind: string, req: Req) {
+  const key = kind + " " + req.ip, now = Date.now();
+  const h = tokenFailures.get(key);
+  if (!h || h.reset < now) tokenFailures.set(key, { n: 1, reset: now + 15 * 60_000 });
+  else h.n++;
+}
+setInterval(() => { const now = Date.now(); for (const [k, v] of tokenFailures) if (v.reset < now) tokenFailures.delete(k); }, 60_000).unref();

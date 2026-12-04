@@ -1,7 +1,7 @@
 // The Speed Builders update on the website: patch notes, Speed Builders leaderboards, comparing
 // two players, and the profile's weekly challenges, achievement rarity, best times and share card.
 // Kept apart from app.js so the two can change independently; app.js imports these.
-import { app, esc, num, percent, title, avatar, get, go, meReady, NAME_RE } from "./app.js";
+import { app, esc, num, percent, title, avatar, get, go, me, meReady, NAME_RE } from "./app.js";
 import { drawCard, CARD_W, CARD_H } from "./card.js";
 import { CARD_THEMES } from "./style-options.js";
 import { has } from "./plans.js";
@@ -126,6 +126,31 @@ export async function installPage() {
         Speed Builders times, and fills in your profile on this site.</p>
     </section>
 
+    <section class="card download-options">
+      <h2>Customise your download</h2>
+      <label class="option">
+        <input type="checkbox" id="opt-online" checked>
+        <span><b>Online features</b>
+          <span class="muted">Uploads your games to your profile here, and turns on My heads (the custom heads you paint on this site),
+            /bb rank, crews, lobbies, voice and teammate pings.</span></span>
+      </label>
+      <details class="why">
+        <summary>Why might I turn this off?</summary>
+        <p>To prove the online features are really you, the mod uses Minecraft's own login check: it asks Mojang's session
+          server to confirm you own your account, the same handshake every Minecraft server uses when you join. For that,
+          the mod hands your game's login token to Minecraft's own code, which sends it <b>only to Mojang</b>
+          (<code>sessionserver.mojang.com</code>). Better Battle never sees, stores or sends your token, password or email.</p>
+        <p>Some virus scanners and mod checkers flag any mod that touches the login token as a possible "token logger",
+          because stealing mods use the same call. If that worries you, turn online features off: the mod then never
+          touches the token or talks to Mojang, and keeps your games, achievements and Speed Builders times on your PC only.
+          You lose your website profile, My heads, /bb rank, crews, lobbies, voice and teammate pings.</p>
+        <p>You can change your mind later in the mod: <b>B → Settings → Online features</b>. The mod's source is on
+          <a href="https://github.com/Koiduu/BetterBuildbattle" target="_blank" rel="noopener">GitHub</a> if you want to check.</p>
+      </details>
+      <p class="sub" id="opt-note" hidden>Your download will start with online features off. It has its own file name and checksum,
+        so the checksum below won't match it.</p>
+    </section>
+
     <div class="toggle install-pick" role="tablist" aria-label="Minecraft version">
       ${tab("fabric", "Minecraft 26.3 (Fabric)", true)}
       ${tab("fabric262", "Minecraft 26.2 (Fabric)")}
@@ -138,7 +163,7 @@ export async function installPage() {
       <ol class="steps">
         ${step(1, `Install ${ext("https://fabricmc.net/use/installer/", "Fabric Loader")} 0.20.1 or newer for Minecraft 26.3.`)}
         ${step(2, `Download ${ext("https://modrinth.com/mod/fabric-api", "Fabric API")} for 26.3. Better Battle needs it.`)}
-        ${step(3, `<a class="btn primary" href="${downloadUrl("fabric")}" download>Download Better Battle for Fabric</a>`)}
+        ${step(3, `<a class="btn primary" href="${downloadUrl("fabric")}" data-download="fabric" download>Download Better Battle for Fabric</a>`)}
         ${step(4, `Put both jars in your <code>mods</code> folder, start Minecraft with the Fabric profile and join Hypixel.`)}
       </ol>
       <div class="release-info" data-release-info="fabric"></div>
@@ -149,7 +174,7 @@ export async function installPage() {
       <ol class="steps">
         ${step(1, `Install ${ext("https://fabricmc.net/use/installer/", "Fabric Loader")} 0.20.1 or newer for Minecraft 26.2.`)}
         ${step(2, `Download ${ext("https://modrinth.com/mod/fabric-api", "Fabric API")} for 26.2. Better Battle needs it.`)}
-        ${step(3, `<a class="btn primary" href="${downloadUrl("fabric262")}" download>Download Better Battle for Fabric 26.2</a>`)}
+        ${step(3, `<a class="btn primary" href="${downloadUrl("fabric262")}" data-download="fabric262" download>Download Better Battle for Fabric 26.2</a>`)}
         ${step(4, `Put both jars in your <code>mods</code> folder, start Minecraft with the Fabric profile and join Hypixel.`)}
       </ol>
       <div class="release-info" data-release-info="fabric262"></div>
@@ -160,7 +185,7 @@ export async function installPage() {
       <ol class="steps">
         ${step(1, `Install ${ext("https://fabricmc.net/use/installer/", "Fabric Loader")} 0.20.1 or newer for Minecraft 26.1.`)}
         ${step(2, `Download ${ext("https://modrinth.com/mod/fabric-api", "Fabric API")} for 26.1. Better Battle needs it.`)}
-        ${step(3, `<a class="btn primary" href="${downloadUrl("fabric261")}" download>Download Better Battle for Fabric 26.1</a>`)}
+        ${step(3, `<a class="btn primary" href="${downloadUrl("fabric261")}" data-download="fabric261" download>Download Better Battle for Fabric 26.1</a>`)}
         ${step(4, `Put both jars in your <code>mods</code> folder, start Minecraft with the Fabric profile and join Hypixel.`)}
       </ol>
       <div class="release-info" data-release-info="fabric261"></div>
@@ -170,7 +195,7 @@ export async function installPage() {
       <h2>Minecraft 1.8.9 with Forge</h2>
       <ol class="steps">
         ${step(1, `Install ${ext("https://files.minecraftforge.net/net/minecraftforge/forge/index_1.8.9.html", "Forge")} 11.15.1.2318 for Minecraft 1.8.9.`)}
-        ${step(2, `<a class="btn primary" href="${downloadUrl("forge")}" download>Download Better Battle for Forge</a>`)}
+        ${step(2, `<a class="btn primary" href="${downloadUrl("forge")}" data-download="forge" download>Download Better Battle for Forge</a>`)}
         ${step(3, `Put the jar in your <code>mods</code> folder, start Minecraft with the Forge profile and join Hypixel.`)}
       </ol>
       <div class="release-info" data-release-info="forge"></div>
@@ -203,6 +228,15 @@ export async function installPage() {
     <p class="muted">Stuck? See <a href="/support" data-link>Support</a>. Curious what changed? See <a href="/updates" data-link>Updates</a>.</p>`;
 
   watchJourney(app);
+  const online = app.querySelector("#opt-online");
+  const applyOptions = () => {
+    for (const a of app.querySelectorAll("[data-download]")) {
+      a.href = downloadUrl(a.dataset.download) + (online.checked ? "" : "?online=0");
+    }
+    app.querySelector("#opt-note").hidden = online.checked;
+  };
+  online.addEventListener("change", applyOptions);
+  applyOptions();
   const picker = app.querySelector(".install-pick");
   const tabs = [...picker.querySelectorAll("button")];
   const select = (tab) => {
@@ -272,20 +306,72 @@ export async function installPage() {
 
 // ---------------------------------------------------------------- Speed Builders
 
+/** "World records" or "Only me" on the Speed Builders pages. Remembered in this browser. */
+const SPB_VIEW_KEY = "bb_spb_view";
+function spbView() {
+  try { return localStorage.getItem(SPB_VIEW_KEY) === "me" ? "me" : "wr"; } catch { return "wr"; }
+}
+function setSpbView(view) {
+  try { localStorage.setItem(SPB_VIEW_KEY, view); } catch {}
+}
+function spbViewToggle(view) {
+  return `<div class="toggle" role="group" aria-label="Show">
+      <button type="button" data-spb-view="wr" aria-pressed="${view === "wr"}">World records</button>
+      <button type="button" data-spb-view="me" aria-pressed="${view === "me"}">Only me</button>
+    </div>`;
+}
+function bindSpbToggle(rerender) {
+  app.querySelectorAll("[data-spb-view]").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.spbView === spbView()) return;
+    setSpbView(b.dataset.spbView);
+    rerender();
+  }));
+}
+/** Why "Only me" has nothing to show, or null when it can. */
+function onlyMeBlocked() {
+  if (!me) return `<a href="/login" data-link>Log in</a> to see only your own times.`;
+  if (!me.minecraft) return `<a href="/account" data-link>Link your Minecraft account</a> to see only your own times.`;
+  return null;
+}
+
 export async function speedBuildersPage() {
   document.title = "Speed Builders · Better Battle";
+  const view = spbView();
   app.innerHTML = `
     <section class="card">
       <div class="card-head">
         <div>
-          <h2>Speed Builders records</h2>
-          <p class="sub">The fastest Perfect Build on every build, from players using Better Battle</p>
+          <h2>${view === "me" ? "My Speed Builders times" : "Speed Builders records"}</h2>
+          <p class="sub">${view === "me" ? "Your fastest Perfect Build on every build you've finished" : "The fastest Perfect Build on every build, from players using Better Battle"}</p>
         </div>
+        ${spbViewToggle(view)}
       </div>
       <div id="spb-body"><div class="loading" style="height:360px"></div></div>
     </section>`;
+  bindSpbToggle(speedBuildersPage);
+  const body = document.getElementById("spb-body");
+  if (view === "me") {
+    await meReady;
+    const blocked = onlyMeBlocked();
+    if (blocked) { body.innerHTML = `<div class="empty">${blocked}</div>`; return; }
+    const rows = await get(`/players/${encodeURIComponent(me.minecraft.name)}/spb-bests`).catch(() => []);
+    if (!document.body.contains(body)) return;
+    body.innerHTML = rows.length
+      ? `<div class="table-scroll"><table>
+          <thead><tr><th>Build</th><th class="right">Your best</th><th class="right">Set</th></tr></thead>
+          <tbody>${rows.map((b) => `
+            <tr>
+              <td><a href="/speed-builders/${esc(b.build)}" data-link><b>${esc(b.name)}</b></a></td>
+              <td class="right num">${secs(b.timeMs)}</td>
+              <td class="right muted">${dateLabel(b.setAt)}</td>
+            </tr>`).join("")}</tbody>
+        </table></div>`
+      : `<div class="empty">No times yet. They appear once you finish a Speed Builders round with a Perfect Build while using the mod.</div>`;
+    return;
+  }
   const builds = await get("/spb/builds");
-  document.getElementById("spb-body").innerHTML = builds.length
+  if (!document.body.contains(body)) return;
+  body.innerHTML = builds.length
     ? `<div class="table-scroll"><table>
         <thead><tr><th>Build</th><th class="right">Record</th><th>Held by</th><th class="right">Players</th></tr></thead>
         <tbody>${builds.map((b) => `
@@ -304,35 +390,46 @@ export async function speedBuildPage(id) {
   app.innerHTML = pageSkeleton();
   let board;
   try {
-    board = await get("/spb/builds/" + encodeURIComponent(id));
+    [board] = await Promise.all([get("/spb/builds/" + encodeURIComponent(id)), meReady]);
   } catch (err) {
     app.innerHTML = `<div class="card empty">No one has a time on this build yet. <a href="/speed-builders" data-link>All builds</a></div>`;
     return;
   }
   document.title = `${board.name} · Speed Builders · Better Battle`;
+  const view = spbView();
   const record = board.rows[0];
+  const myName = me?.minecraft?.name?.toLowerCase();
+  const rows = view === "me" ? board.rows.filter((r) => r.name.toLowerCase() === myName) : board.rows;
+  const mine = rows[0];
+  const sub = view === "me"
+    ? (mine ? `Your best ${secs(mine.timeMs)}` : "You have no time on this build yet")
+    : `${record ? `Record ${secs(record.timeMs)} by ${esc(record.name)}` : "No times yet"} · ${num(board.rows.length)} players`;
+  const blocked = view === "me" ? onlyMeBlocked() : null;
   app.innerHTML = `
     <p class="crumbs"><a href="/speed-builders" data-link>Speed Builders</a> / ${esc(board.name)}</p>
     <section class="card">
       <div class="card-head">
         <div>
           <h2>${esc(board.name)}</h2>
-          <p class="sub">${record ? `Record ${secs(record.timeMs)} by ${esc(record.name)}` : "No times yet"} · ${num(board.rows.length)} players</p>
+          <p class="sub">${blocked ? "Only your own times" : sub}</p>
         </div>
+        ${spbViewToggle(view)}
       </div>
+      ${blocked ? `<div class="empty">${blocked}</div>` : !rows.length ? `<div class="empty">No time on this build yet. Finish it with a Perfect Build while using the mod.</div>` : `
       <div class="table-scroll"><table>
-        <thead><tr><th>#</th><th>Player</th><th class="right">Time</th><th class="right">Behind</th><th class="right">Precision</th><th class="right">Set</th></tr></thead>
-        <tbody>${board.rows.map((r) => `
+        <thead><tr>${view === "me" ? "" : "<th>#</th>"}<th>Player</th><th class="right">Time</th>${view === "me" ? "" : `<th class="right">Behind</th>`}<th class="right">Precision</th><th class="right">Set</th></tr></thead>
+        <tbody>${rows.map((r) => `
           <tr>
-            <td class="num">${num(r.rank)}</td>
+            ${view === "me" ? "" : `<td class="num">${num(r.rank)}</td>`}
             <td><a class="player" href="/p/${esc(r.name)}" data-link>${esc(r.name)}</a></td>
             <td class="right num">${secs(r.timeMs)}</td>
-            <td class="right muted">${r.rank === 1 ? "–" : "+" + secs(r.timeMs - record.timeMs)}</td>
+            ${view === "me" ? "" : `<td class="right muted">${r.rank === 1 ? "–" : "+" + secs(r.timeMs - record.timeMs)}</td>`}
             <td class="right">${percent(r.precision, 0)}</td>
             <td class="right muted">${dateLabel(r.setAt)}</td>
           </tr>`).join("")}</tbody>
-      </table></div>
+      </table></div>`}
     </section>`;
+  bindSpbToggle(() => speedBuildPage(id));
 }
 
 // ---------------------------------------------------------------- Compare

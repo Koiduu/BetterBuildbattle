@@ -234,12 +234,15 @@ public final class BetterBattle {
         try {
             playerName = name;
             db = new LocalDatabase(dir.getParentFile(), uuid.toString());
-            HttpApiClient api = new HttpApiClient(config.apiBase, modVersion, mcVersion);
-            sync = new SyncService(db, api, name, new SyncListener());
             replays = new ReplayStore(new File(new File(dir, "replays"), uuid.toString()));
             replays.prune(System.currentTimeMillis());
-            sync.setReplays(replays);
-            pings = new net.aspir3.betterbattle.pings.TeammatePings(new PingTransport(api), new PingListener());
+            // Online features off: no sync, so the mod never asks Mojang to check the login and never reads the token.
+            if (config.onlineFeatures) {
+                HttpApiClient api = new HttpApiClient(config.apiBase, modVersion, mcVersion);
+                sync = new SyncService(db, api, name, new SyncListener());
+                sync.setReplays(replays);
+                pings = new net.aspir3.betterbattle.pings.TeammatePings(new PingTransport(api), new PingListener());
+            }
             game = new GameStateMachine(parser, new GameListener(), mcVersion, name);
             game.setSpbRecords(new LocalRecords());
             game.setNick(nicked, nick);
@@ -252,7 +255,7 @@ public final class BetterBattle {
                     config.save();
                 }
             }
-            sync.start();
+            if (sync != null) sync.start();
             if (config.debug) openDebugLog();
             debug("joined " + address + " as " + name);
         } catch (Exception e) {
@@ -263,6 +266,7 @@ public final class BetterBattle {
 
     public void onLeave() {
         if (rejoining) return;
+        flushClicks(true);
         // Hypixel moves you between servers all the time; keep a game that was cut short.
         if (game != null) game.leave();
         // Close the database only after the sync thread is done with it
@@ -393,8 +397,28 @@ public final class BetterBattle {
     }
 
     /** Sidebar title and lines, top to bottom. Call it often; nothing happens unless something changed. */
+    // ---- click rate (kept out of the UI; runs go to the server, see game/ClickWatch.java)
+
+    private final net.aspir3.betterbattle.game.ClickWatch clickWatch = new net.aspir3.betterbattle.game.ClickWatch();
+    private long lastClickFlush;
+
+    /** The player clicked a block (place or break) in a game. */
+    public void onOwnClick() {
+        if (game == null) return;
+        clickWatch.click(System.nanoTime() / 1_000_000L, System.currentTimeMillis(), game.mode());
+    }
+
+    private void flushClicks(boolean force) {
+        long now = System.nanoTime() / 1_000_000L;
+        if (!force && now - lastClickFlush < 2000) return;
+        lastClickFlush = now;
+        List<net.aspir3.betterbattle.game.ClickWatch.Run> runs = clickWatch.take(now, System.currentTimeMillis());
+        if (!runs.isEmpty() && sync != null) sync.addCpsRuns(runs);
+    }
+
     public void onSidebar(String title, List<String> lines) {
         if (game == null) return;
+        flushClicks(false);
         announceUpdate();
         List<String> cleaned = new ArrayList<String>();
         for (String line : lines) cleaned.add(ChatParser.cleanSidebar(line));
@@ -511,8 +535,16 @@ public final class BetterBattle {
         }
     }
 
+    /** Online features are off in Settings: says so and returns true, instead of the "join Hypixel" hint. */
+    private boolean offlineOnly() {
+        if (config.onlineFeatures) return false;
+        platform.chat("§d§lBetter Battle §8» §7Online features are off. Turn them on in Settings, then rejoin.");
+        return true;
+    }
+
     /** /bb rank */
     public void rank() {
+        if (offlineOnly()) return;
         if (sync == null) {
             platform.chat("\u00a7d\u00a7lBetter Battle \u00a78\u00bb \u00a77Join Hypixel first, then run \u00a7b/bb rank\u00a77 again.");
             return;
@@ -612,6 +644,7 @@ public final class BetterBattle {
     }
 
     public void compare(String name) {
+        if (offlineOnly()) return;
         if (sync == null) {
             platform.chat("\u00a7d\u00a7lBetter Battle \u00a78\u00bb \u00a77Join Hypixel first, then run \u00a7b/bb compare\u00a77 again.");
             return;
@@ -639,6 +672,7 @@ public final class BetterBattle {
 
     /** Pressing Voice with these teammates or party members. */
     public void voice(List<String> names) {
+        if (offlineOnly()) return;
         if (sync == null) {
             platform.chat(VOICE_PREFIX + "Join Hypixel first, then press Voice again.");
             return;
@@ -672,6 +706,7 @@ public final class BetterBattle {
 
     /** /bb crew */
     public void crew() {
+        if (offlineOnly()) return;
         if (sync == null) {
             platform.chat("\u00a7d\u00a7lBetter Battle \u00a78\u00bb \u00a77Join Hypixel first, then run \u00a7b/bb crew\u00a77 again.");
             return;
@@ -746,6 +781,7 @@ public final class BetterBattle {
     }
 
     public void syncNow() {
+        if (offlineOnly()) return;
         if (sync != null) sync.syncNow();
     }
 
@@ -754,6 +790,7 @@ public final class BetterBattle {
      * Never chat: ReportLog leaves out anything a person wrote before it is kept.
      */
     public void sendReport(String note) {
+        if (offlineOnly()) return;
         if (sync == null) {
             platform.chat("§d§lBetter Battle §8» §7Join Hypixel first, then run §b/bb report§7 again.");
             return;
@@ -769,6 +806,7 @@ public final class BetterBattle {
 
     /** /bb link CODE, with the code from the website's account page. */
     public void link(String code) {
+        if (offlineOnly()) return;
         if (sync != null) sync.link(code.trim().toUpperCase());
     }
 
@@ -831,6 +869,7 @@ public final class BetterBattle {
     private final class GameListener implements GameStateMachine.Listener {
         public void onStateChanged(GameStateMachine.State state) {
             debug("state: " + state);
+            flushClicks(true);
             GameStateMachine.State before = lastState;
             lastState = state;
             // Building time just ran out. The player is usually still mid-build with the camera against a

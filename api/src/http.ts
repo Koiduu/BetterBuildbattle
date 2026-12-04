@@ -76,6 +76,37 @@ const TYPES: Record<string, string> = {
   ".woff2": "font/woff2", ".wav": "audio/wav", ".txt": "text/plain; charset=utf-8",
 };
 
+/**
+ * Sent with every response: no MIME sniffing, no framing (clickjacking), no full URLs leaked to other sites,
+ * no camera/mic/location. HSTS only when the site is served over HTTPS.
+ */
+const SECURITY_HEADERS: Record<string, string> = {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "content-security-policy": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=()",
+  ...((process.env.PUBLIC_URL ?? "").startsWith("https://") ? { "strict-transport-security": "max-age=31536000" } : {}),
+};
+
+/**
+ * One cap for everything under the API prefix and /download, per visitor IP, on top of each route's own limit:
+ * 600 requests a minute is far more than the site or the mod ever needs, but stops anyone hammering the database.
+ */
+const GLOBAL_LIMIT = 600;
+const globalHits = new Map<string, { n: number; reset: number }>();
+function overGlobalLimit(ip: string) {
+  const now = Date.now();
+  const h = globalHits.get(ip);
+  if (!h || h.reset < now) { globalHits.set(ip, { n: 1, reset: now + 60_000 }); return false; }
+  return ++h.n > GLOBAL_LIMIT;
+}
+setInterval(() => { const now = Date.now(); for (const [k, v] of globalHits) if (v.reset < now) globalHits.delete(k); }, 60_000).unref();
+
+function clientIp(req: http.IncomingMessage) {
+  return (req.headers["cf-connecting-ip"] as string) ?? (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ?? req.socket.remoteAddress ?? "";
+}
+
 function send(res: http.ServerResponse, status: number, body: unknown, headers: Record<string, string | string[]> = {}) {
   const text = JSON.stringify(body ?? null);
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers });
@@ -124,7 +155,12 @@ export function createServer(routers: Router[], opts: {
     const url = new URL(req.url ?? "/", "http://localhost");
     const method = req.method ?? "GET";
     let replyHeaders: Record<string, string | string[]> = {};
+    for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
     try {
+      if ((url.pathname.startsWith(opts.apiPrefix) || url.pathname.startsWith("/download/")) && overGlobalLimit(clientIp(req))) {
+        res.setHeader("retry-after", "60");
+        return send(res, 429, { error: "rate_limited" });
+      }
       for (const r of routers) {
         const hit = r.match(method, url.pathname);
         if (!hit) continue;
@@ -137,7 +173,7 @@ export function createServer(routers: Router[], opts: {
           reply: { headers: replyHeaders },
           rawBody,
           body: rawBody ? parseBody(rawBody) : undefined,
-          ip: (req.headers["cf-connecting-ip"] as string) ?? (req.headers["x-forwarded-for"] as string)?.split(",")[0] ?? req.socket.remoteAddress ?? "",
+          ip: clientIp(req),
           user: null as any,
         };
         for (const h of hit.route.hooks) await h(request);

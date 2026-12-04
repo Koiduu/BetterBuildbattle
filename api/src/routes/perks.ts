@@ -342,7 +342,7 @@ export function perkRoutes(app: Router) {
     };
   });
 
-  app.post("/groups/:slug/leave", [requireWebSession], async (req) => {
+  app.post("/groups/:slug/leave", [requireWebSession, rateLimit(10, 60_000, "/groups/leave")], async (req) => {
     const r = await pool.query(
       `DELETE FROM group_members m USING groups g
        WHERE g.id = m.group_id AND g.slug = $1 AND m.user_id = $2 AND g.owner_id <> $2`, [req.params.slug, req.user.id]);
@@ -350,7 +350,7 @@ export function perkRoutes(app: Router) {
     return { ok: true };
   });
 
-  app.post("/groups/:slug/kick", [requireWebSession], async (req) => {
+  app.post("/groups/:slug/kick", [requireWebSession, rateLimit(30, 60_000, "/groups/kick")], async (req) => {
     const { userId } = z.object({ userId: z.number().int() }).parse(req.body);
     const r = await pool.query(
       `DELETE FROM group_members m USING groups g
@@ -361,14 +361,14 @@ export function perkRoutes(app: Router) {
   });
 
   /** A new invite code; the old one stops working. */
-  app.post("/groups/:slug/invite", [requireWebSession], async (req) => {
+  app.post("/groups/:slug/invite", [requireWebSession, rateLimit(20, 10 * 60_000, "/groups/invite")], async (req) => {
     const r = await pool.query(
       "UPDATE groups SET invite_code = $3 WHERE slug = $1 AND owner_id = $2 RETURNING invite_code", [req.params.slug, req.user.id, code()]);
     if (!r.rowCount) return fail(404, "not_found");
     return { invite: r.rows[0].invite_code };
   });
 
-  app.delete("/groups/:slug", [requireWebSession], async (req) => {
+  app.delete("/groups/:slug", [requireWebSession, rateLimit(10, 60_000, "DELETE /groups")], async (req) => {
     const r = await pool.query("DELETE FROM groups WHERE slug = $1 AND owner_id = $2", [req.params.slug, req.user.id]);
     if (!r.rowCount) fail(404, "not_found");
     return { ok: true };

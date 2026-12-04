@@ -541,6 +541,43 @@ public final class SyncService {
         }
     }
 
+    private final List<net.aspir3.betterbattle.game.ClickWatch.Run> cpsQueue =
+        Collections.synchronizedList(new ArrayList<net.aspir3.betterbattle.game.ClickWatch.Run>());
+
+    /** Long runs of very fast clicking. Sent straight away; never shown to the player. */
+    public void addCpsRuns(List<net.aspir3.betterbattle.game.ClickWatch.Run> runs) {
+        if (runs.isEmpty()) return;
+        synchronized (cpsQueue) {
+            cpsQueue.addAll(runs);
+            while (cpsQueue.size() > 100) cpsQueue.remove(0);
+        }
+        try {
+            exec.execute(new Runnable() {
+                public void run() { sendCpsRuns(); }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException stoppedAlready) {
+        }
+    }
+
+    private void sendCpsRuns() {
+        if (stopped) return;
+        List<net.aspir3.betterbattle.game.ClickWatch.Run> batch;
+        synchronized (cpsQueue) {
+            if (cpsQueue.isEmpty()) return;
+            batch = new ArrayList<net.aspir3.betterbattle.game.ClickWatch.Run>(cpsQueue.subList(0, Math.min(20, cpsQueue.size())));
+        }
+        try {
+            ensureToken();
+            api.cpsRuns(batch);
+            synchronized (cpsQueue) { cpsQueue.subList(0, Math.min(batch.size(), cpsQueue.size())).clear(); }
+        } catch (UnsupportedOperationException e) {
+            cpsQueue.clear();
+        } catch (ApiClient.Unauthorized e) {
+            try { db.setMeta("token", null); } catch (Exception ignored) { }
+        } catch (Exception ignored) {
+        }
+    }
+
     private void ensureToken() throws Exception {
         String token = db.getMeta("token", null);
         if (token == null) {
