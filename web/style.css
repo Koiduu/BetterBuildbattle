@@ -155,8 +155,8 @@ footer.footer {
 
 .top-right { display: flex; align-items: center; gap: 8px; }
 
-/* Menu sounds on/off (web/nav-sounds.js). Only shown with a mouse. */
-.sound-toggle {
+/* Hamburger button (web/menu.js): opens the side menu */
+.menu-button {
   display: grid;
   place-items: center;
   width: 36px;
@@ -168,13 +168,9 @@ footer.footer {
   box-shadow: inset 2px 2px 0 #2c2c33, inset -2px -2px 0 #0a0a0b;
   cursor: pointer;
 }
-.sound-toggle[hidden] { display: none; }
-.sound-toggle:hover { color: #fff; background: #26262c; }
-.sound-toggle svg { image-rendering: pixelated; }
-.sound-toggle[aria-pressed="true"] .sound-mute,
-.sound-toggle[aria-pressed="false"] .sound-waves { display: none; }
-.sound-toggle[aria-pressed="false"] { color: var(--muted); }
-.sound-toggle:active { box-shadow: inset 2px 2px 0 #0a0a0b, inset -2px -2px 0 #2c2c33; }
+.menu-button:hover, .menu-button[aria-expanded="true"] { color: #fff; background: #26262c; }
+.menu-button svg { image-rendering: pixelated; }
+.menu-button:active { box-shadow: inset 2px 2px 0 #0a0a0b, inset -2px -2px 0 #2c2c33; }
 
 /* Text fields look like the game's: black with a grey edge that turns white */
 
@@ -1026,12 +1022,12 @@ h1, h2, .intro h1 { text-wrap: balance; }
 .intro p, .card p, .legal-page p { text-wrap: pretty; }
 ::selection { background: var(--pink); color: #000; }
 a, button, summary, select, label { -webkit-tap-highlight-color: transparent; }
-button, .btn, .pills a, .swatch, .sound-toggle { touch-action: manipulation; }
+button, .btn, .pills a, .swatch, .menu-button { touch-action: manipulation; }
 .pills a:active { translate: 0 1px; }
-.style-grid .swatch:active, .toggle button:active, .sound-toggle:active svg { translate: 0 1px; }
+.style-grid .swatch:active, .toggle button:active, .menu-button:active svg { translate: 0 1px; }
 .table-scroll { scrollbar-color: #4a4a52 transparent; }
 @media (prefers-reduced-motion: reduce) {
-  .pills a:active, .style-grid .swatch:active, .toggle button:active, .sound-toggle:active svg { translate: none; }
+  .pills a:active, .style-grid .swatch:active, .toggle button:active, .menu-button:active svg { translate: none; }
 }
 
 /* Install page: download options */
@@ -1041,3 +1037,57 @@ button, .btn, .pills a, .swatch, .sound-toggle { touch-action: manipulation; }
 .download-options .why { margin-top: 8px; }
 .download-options .why summary { cursor: pointer; color: var(--gold); }
 .download-options .why p { margin: 8px 0 0; }
+
+/* ---------------------------------------------------------------- Side menu (web/menu.js)
+   Slides in from the right edge of the screen; the page behind dims. */
+.menu-backdrop {
+  position: fixed; inset: 0; z-index: 90;
+  background: rgba(0, 0, 0, .55);
+  opacity: 0; transition: opacity 220ms ease-out;
+}
+.menu-backdrop.open { opacity: 1; }
+.site-menu {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 91;
+  width: min(340px, 88vw);
+  overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 14px 16px 20px;
+  background: var(--bg);
+  border-left: 2px solid var(--edge);
+  box-shadow: inset 2px 0 0 #2c2c33, -12px 0 32px rgba(0, 0, 0, .45);
+  transform: translateX(100%);
+  transition: transform 260ms cubic-bezier(.2, .8, .2, 1);
+}
+.site-menu.open { transform: none; }
+body.menu-open { overflow: hidden; }
+.menu-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.menu-title { font: 500 20px/1 var(--display); color: var(--gold); }
+.menu-close {
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  background: var(--card-2); color: var(--soft); border: 2px solid var(--edge); cursor: pointer;
+}
+.menu-close:hover { color: #fff; }
+.menu-close svg { image-rendering: pixelated; }
+.menu-section { display: flex; flex-direction: column; padding: 10px 0; border-top: 2px solid var(--card-3); }
+.menu-section h3 { margin: 0 0 6px; font: 500 14px/1 var(--display); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.menu-link {
+  display: block; width: 100%; padding: 8px 10px; text-align: left;
+  background: none; border: 0; color: var(--soft); text-decoration: none;
+  font: 500 16px/1.2 var(--display); cursor: pointer;
+}
+.menu-link:hover, .menu-link:focus-visible { color: #fff; background: var(--card); }
+.menu-setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 10px; }
+.menu-section[hidden] { display: none; }
+.menu-setting > span { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.menu-legal { flex-direction: row; gap: 14px; margin-top: auto; font-size: 12px; }
+.menu-legal a { color: var(--muted); }
+.switch {
+  flex: none; position: relative; width: 40px; height: 22px; padding: 0; cursor: pointer;
+  background: var(--card-2); border: 2px solid var(--edge);
+}
+.switch span { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; background: var(--muted); transition: left 140ms ease-out; }
+.switch[aria-pressed="true"] { background: var(--pink-bg); }
+.switch[aria-pressed="true"] span { left: 20px; background: var(--pink); }
+@media (prefers-reduced-motion: reduce) {
+  .site-menu, .menu-backdrop, .switch span { transition: none; }
+}

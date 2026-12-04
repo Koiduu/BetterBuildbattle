@@ -124,6 +124,9 @@ export async function installPage() {
       <h1>Install Better Battle</h1>
       <p>A client-side mod for Hypixel Build Battle. It saves your games, grades your builds, tracks achievements and
         Speed Builders times, and fills in your profile on this site.</p>
+      <p><a class="btn" href="https://youtu.be/7j7ssNA2GYo" target="_blank" rel="noopener noreferrer">
+        <svg width="14" height="14" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true" style="vertical-align:-2px"><path fill="currentColor" d="M1 0h2v1H1zM1 1h3v1H1zM1 2h4v1H1zM1 3h5v2H1zM1 5h4v1H1zM1 6h3v1H1zM1 7h2v1H1z"/></svg>
+        Watch the install guide on YouTube</a></p>
     </section>
 
     <section class="card download-options">

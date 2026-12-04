@@ -10,6 +10,7 @@ import { profileSkeleton, leaderboardSkeleton, pageSkeleton, reveal, tally, watc
 import { updateLaunchScreen } from "./launch.js";
 import { elasticPage, stageAtViewport } from "./motion.js";
 import { navSounds } from "./nav-sounds.js";
+import { setUpMenu, setMenuAccount } from "./menu.js";
 import { announceFeedback, clearFeedback, confirmFeedback, feedbackLabel } from "./button-feedback.js";
 import { buildPage, themesPage, themePage, profileBuildsSection, loadProfileBuilds, accountBuildsSections, setUpAccountBuilds } from "./builds.js";
 import { headsPage } from "./heads.js";
@@ -20,6 +21,7 @@ const app = document.getElementById("app");
 watchReveals(app);
 elasticPage();
 navSounds();
+setUpMenu();
 const SUPPORT = { email: "koidusupport@gmail.com", discord: "https://discord.gg/zgQcwWpkrq" };
 let flashNotice = null;
 let accountNotice = null;
@@ -1007,6 +1009,11 @@ function faceFor(user, size) {
 
 function renderAccountLink() {
   updateLaunchScreen(me);
+  setMenuAccount(me, async () => {
+    await request("POST", "/auth/logout").catch(() => {});
+    setMe(null);
+    go("/");
+  });
   const link = document.getElementById("account-link");
   if (!me) {
     link.href = "/login";

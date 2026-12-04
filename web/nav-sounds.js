@@ -3,8 +3,8 @@
 // License, see web/sounds/LICENSE.txt). Rules:
 //  - Nothing loads or plays until the visitor has clicked or pressed a key (browsers block sound before that).
 //  - Mouse only: never on touch screens, and never for keyboard focus.
-//  - Off by default for people who ask for reduced motion; the speaker button in the top bar turns it on or
-//    off for everyone and remembers the choice.
+//  - Off by default for people who ask for reduced motion; the "Menu sounds" switch in the side menu
+//    (web/menu.js) turns it on or off for everyone and remembers the choice.
 
 const KEY = "bb-nav-sounds";
 const VOLUME = 0.3;
@@ -66,7 +66,9 @@ export function navSounds() {
   const toggle = document.getElementById("sound-toggle");
   if (!nav) return;
 
-  const showToggle = () => { if (toggle) toggle.hidden = !hover.matches; };
+  // Sounds only ever play with a mouse, so the setting is hidden on touch screens.
+  const row = toggle?.closest("[data-sound-row]") ?? toggle;
+  const showToggle = () => { if (row) row.hidden = !hover.matches; };
   showToggle();
   hover.addEventListener?.("change", showToggle);
 
