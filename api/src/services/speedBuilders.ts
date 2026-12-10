@@ -52,6 +52,13 @@ export async function playerBests(userId: number) {
 }
 
 /** A Speed Builders build id as the mod and server write them: "eclipse_hard". */
+/** "window_simple" → "Window (Simple)": the one name a build is shown under, whatever the mod sent. */
+export function buildDisplayName(id: string): string {
+  const title = (t: string) => t.split("_").filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+  const m = id.match(/^(.*)_(simple|easy|medium|hard|insane)$/);
+  return m ? `${title(m[1])} (${title(m[2])})` : title(id);
+}
+
 export const BUILD_ID = /^[a-z0-9_]{1,48}$/;
 
 interface Queryable { query(sql: string, params?: unknown[]): Promise<{ rows: any[]; rowCount: number | null }> }

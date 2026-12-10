@@ -9,7 +9,7 @@ import { rateLimit, requireModToken } from "../plugins/auth";
 import { MOJANG_SESSION, dashUuid } from "../lib/upstream";
 import { queuePlayers, globalRank, refreshOne } from "../jobs/crawler";
 import { weeklyProgress } from "../services/weekly";
-import { worldRecords, resetPersonalBest, blockedByReset, BUILD_ID } from "../services/speedBuilders";
+import { worldRecords, resetPersonalBest, blockedByReset, buildDisplayName, BUILD_ID } from "../services/speedBuilders";
 import { updateProgressBoards, updateModeWinRates } from "../services/boards";
 import { recordBroken, type RecordBroken } from "../lib/events";
 import { rankSummary, playerSummary } from "../services/modInfo";
@@ -362,14 +362,14 @@ async function saveSpeedBuildersBests(client: any, userId: number, m: z.infer<ty
     const me = await client.query("SELECT mc_name, flagged FROM users WHERE id = $1", [userId]);
     if (wr.rowCount && r.timeMs < wr.rows[0].time_ms && !me.rows[0]?.flagged) {
       broken.push({
-        build: r.build, buildName: r.name ?? r.build.replace(/_/g, " "), holder: me.rows[0]?.mc_name ?? "Someone",
+        build: r.build, buildName: buildDisplayName(r.build), holder: me.rows[0]?.mc_name ?? "Someone",
         timeMs: r.timeMs, previousMs: wr.rows[0].time_ms,
         previousHolder: wr.rows[0].id === userId ? null : wr.rows[0].mc_name,
       });
     }
     await client.query(
       "INSERT INTO spb_builds (id, name) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING",
-      [r.build, r.name ?? r.build.replace(/_/g, " ")]);
+      [r.build, buildDisplayName(r.build)]);
     await client.query(
       `INSERT INTO spb_personal_bests (user_id, build_id, time_ms, accuracy, set_at) VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (user_id, build_id) DO UPDATE SET time_ms = EXCLUDED.time_ms, accuracy = EXCLUDED.accuracy,
